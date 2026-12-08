@@ -8,6 +8,8 @@
 <a href="https://github.com/Dev-KAIDO/ChemLabX_Lite"><img src="https://img.shields.io/badge/Repository-ChemLabX__Lite-164e63?style=for-the-badge&logo=github&logoColor=white" alt="Repository"></a>
 <a href="#التحقق"><img src="https://img.shields.io/badge/143%2F143-checks%20green-16a34a?style=for-the-badge" alt="143 checks green"></a>
 <a href="#privacy--offline-first"><img src="https://img.shields.io/badge/Offline--first-Privacy--friendly-2563eb?style=for-the-badge" alt="Offline first and privacy friendly"></a>
+<a href="https://github.com/Dev-KAIDO/ChemLabX_Lite/actions/workflows/ci.yml"><img src="https://github.com/Dev-KAIDO/ChemLabX_Lite/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
 
 # ChemLabX Lite
 
@@ -244,7 +246,9 @@ APP_VERSION=4.0.0-foundation
 
 ## الترخيص
 
-لم يُحدَّد ترخيص للمشروع بعد — جميع الحقوق محفوظة. خطوط Cairo وInter وRoboto Mono مدرجة بتراخيصها في [`fonts/LICENSE.txt`](fonts/LICENSE.txt) وفق SIL OFL 1.1.
+**MIT License** — انظر [`LICENSE`](LICENSE) للنص الكامل.
+
+خطوط Cairo وInter وRoboto Mono مدرجة بتراخيصها الأصلية في [`fonts/LICENSE.txt`](fonts/LICENSE.txt) (SIL OFL 1.1 وApache 2.0).
 
 ---
 

@@ -34,7 +34,8 @@
                 <div class="section-title" data-ar="🧪 المواد" data-en="🧪 Materials">🧪 المواد
                     <span class="count" id="materialCount" data-ar="185 مادة" data-en="185 Materials">185 مادة</span>
                 </div>
-                <input type="text" class="search-box" id="searchMaterials" placeholder="🔍 بحث عن مادة..." aria-label="بحث عن مادة" data-ar-aria-label="بحث عن مادة" data-en-aria-label="Search materials" data-ar-placeholder="🔍 بحث عن مادة..." data-en-placeholder="🔍 Search materials...">
+                <label class="form-label sr-only" for="searchMaterials" data-ar="بحث عن مادة" data-en="Search materials">بحث عن مادة</label>
+                <input type="text" class="search-box" id="searchMaterials" placeholder="🔍 بحث عن مادة..." data-ar-placeholder="🔍 بحث عن مادة..." data-en-placeholder="🔍 Search materials...">
                 <div class="category-filters" id="categoryFilters">
                     <button class="cat-btn active" data-cat="all" data-ar="الكل" data-en="All">الكل</button>
                     <button class="cat-btn" data-cat="metal" data-ar="فلزات" data-en="Metals">فلزات</button>
@@ -91,8 +92,10 @@
                     <div class="sidebar-section-title" data-ar="📐 القياسات" data-en="📐 Measurements">📐 القياسات</div>
                     <div class="info-card">
                         <div class="measure-control">
-                            <input type="number" id="qtyInput" value="5" min="0.1" max="100" step="0.1" style="width:70px;" aria-label="الكمية" data-ar-aria-label="الكمية" data-en-aria-label="Amount">
-                            <select id="qtyUnit" style="width:80px;">
+                            <label class="form-label sr-only" for="qtyInput" data-ar="الكمية" data-en="Amount">الكمية</label>
+                            <input type="number" id="qtyInput" value="5" min="0.1" max="100" step="0.1" style="width:70px;" data-ar-aria-label="الكمية" data-en-aria-label="Amount">
+                            <label class="form-label sr-only" for="qtyUnit" data-ar="الوحدة" data-en="Unit">الوحدة</label>
+                            <select id="qtyUnit" style="width:80px;" data-ar-aria-label="الوحدة" data-en-aria-label="Unit">
                                 <option value="ml">مل</option>
                                 <option value="g">جرام</option>
                                 <option value="mol">مول</option>

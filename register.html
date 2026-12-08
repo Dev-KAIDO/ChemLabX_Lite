@@ -33,17 +33,20 @@
 
             <div class="login-form">
                 <div class="login-input-group">
-                    <input type="text" id="regName" placeholder="الاسم الكامل" aria-label="الاسم الكامل" data-ar-aria-label="الاسم الكامل" data-en-aria-label="Full name" data-ar-placeholder="الاسم الكامل" data-en-placeholder="Full name" maxlength="40" autocomplete="name">
+                    <label class="form-label" for="regName" data-ar="الاسم الكامل" data-en="Full name">الاسم الكامل</label>
+                    <input type="text" id="regName" placeholder="الاسم الكامل" data-ar-placeholder="الاسم الكامل" data-en-placeholder="Full name" maxlength="40" autocomplete="name">
                 </div>
                 <div class="login-input-group">
-                    <input type="email" id="regEmail" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" data-ar-aria-label="البريد الإلكتروني" data-en-aria-label="Email address" data-ar-placeholder="البريد الإلكتروني" data-en-placeholder="Email address" autocomplete="email">
+                    <label class="form-label" for="regEmail" data-ar="البريد الإلكتروني" data-en="Email address">البريد الإلكتروني</label>
+                    <input type="email" id="regEmail" placeholder="البريد الإلكتروني" data-ar-placeholder="البريد الإلكتروني" data-en-placeholder="Email address" autocomplete="email">
                 </div>
                 <div class="login-input-group">
-                    <input type="password" id="regPassword" placeholder="كلمة المرور (6 أحرف على الأقل)" aria-label="كلمة المرور (6 أحرف على الأقل)" data-ar-aria-label="كلمة المرور (6 أحرف على الأقل)" data-en-aria-label="Password (min 6 characters)" data-ar-placeholder="كلمة المرور (6 أحرف على الأقل)" data-en-placeholder="Password (min 6 characters)" autocomplete="new-password">
+                    <label class="form-label" for="regPassword" data-ar="كلمة المرور (6 أحرف على الأقل)" data-en="Password (min 6 characters)">كلمة المرور (6 أحرف على الأقل)</label>
+                    <input type="password" id="regPassword" placeholder="كلمة المرور (6 أحرف على الأقل)" data-ar-placeholder="كلمة المرور (6 أحرف على الأقل)" data-en-placeholder="Password (min 6 characters)" autocomplete="new-password">
                 </div>
 
                 <div class="login-input-group">
-                    <div class="auth-label" id="roleLabel" data-ar="نوع الحساب" data-en="Account type">نوع الحساب</div>
+                    <label class="form-label" id="roleLabel" data-ar="نوع الحساب" data-en="Account type">نوع الحساب</label>
                     <div class="role-select" id="roleSelect" role="group" aria-labelledby="roleLabel">
                         <button type="button" class="role-opt active" data-role="user" aria-pressed="true">
                             <span class="role-opt-icon" aria-hidden="true">🧑‍🔬</span>
@@ -64,7 +67,8 @@
                 </div>
 
                 <div class="login-input-group" id="levelGroup">
-                    <select id="regLevel" aria-label="مستوى الخبرة" data-ar-aria-label="مستوى الخبرة" data-en-aria-label="Experience level">
+                    <label class="form-label" for="regLevel" data-ar="مستوى الخبرة" data-en="Experience level">مستوى الخبرة</label>
+                    <select id="regLevel" data-ar-aria-label="مستوى الخبرة" data-en-aria-label="Experience level">
                         <option value="beginner" data-ar="🥉 مبتدئ - مبتدئ في الكيمياء" data-en="🥉 Beginner - Chemistry beginner">🥉 مبتدئ - مبتدئ في الكيمياء</option>
                         <option value="intermediate" data-ar="🥈 متوسط - لديه خلفية أساسية" data-en="🥈 Intermediate - Basic background">🥈 متوسط - لديه خلفية أساسية</option>
                         <option value="advanced" data-ar="🥇 متقدم - خبرة في المختبر" data-en="🥇 Advanced - Lab experience">🥇 متقدم - خبرة في المختبر</option>
@@ -72,7 +76,8 @@
                 </div>
 
                 <div class="login-input-group" id="schoolGroup" style="display:none;">
-                    <input type="text" id="regSchool" placeholder="اسم المدرسة / المؤسسة (اختياري)" aria-label="اسم المدرسة أو المؤسسة" data-ar-aria-label="اسم المدرسة أو المؤسسة" data-en-aria-label="School or institution" data-ar-placeholder="اسم المدرسة / المؤسسة (اختياري)" data-en-placeholder="School / institution (optional)">
+                    <label class="form-label" for="regSchool" data-ar="اسم المدرسة أو المؤسسة" data-en="School or institution">اسم المدرسة / المؤسسة</label>
+                    <input type="text" id="regSchool" placeholder="اسم المدرسة / المؤسسة (اختياري)" data-ar-placeholder="اسم المدرسة / المؤسسة (اختياري)" data-en-placeholder="School / institution (optional)">
                 </div>
 
                 <div class="auth-error" id="authError" role="alert" aria-live="assertive" aria-atomic="true"></div>

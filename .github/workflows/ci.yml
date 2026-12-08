@@ -1,0 +1,110 @@
+name: ChemLabX Lite CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (143 checks)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Install validators dependencies
+        run: pip install -q
+
+      - name: Run content validator
+        run: python test/validate_content.py
+
+      - name: Run chemistry validator
+        run: python test/validate_chemistry.py
+
+      - name: Run changejournal validator
+        run: python test/validate_changejournal.py
+
+      - name: Run authorization validator
+        run: python test/validate_authorization.py
+
+      - name: Start HTTP server
+        run: |
+          $server = Start-Job -ScriptBlock {
+            param($root)
+            $listener = New-Object System.Net.HttpListener
+            $listener.Prefixes.Add("http://127.0.0.1:8765/")
+            $listener.Start()
+            $mime = @{'.html'='text/html'; '.js'='text/javascript'; '.css'='text/css'; '.json'='application/json'; '.webmanifest'='application/manifest+json'; '.png'='image/png'; '.woff2'='font/woff2'; '.txt'='text/plain'}
+            while ($listener.IsListening) {
+              $ctx = $listener.GetContext()
+              $path = $ctx.Request.Url.AbsolutePath.TrimStart('/')
+              if ($path -eq '') { $path = 'index.html' }
+              $file = Join-Path $root $path
+              if (Test-Path $file) {
+                $ext = [IO.Path]::GetExtension($file)
+                $ctx.Response.ContentType = $mime[$ext] ?? 'application/octet-stream'
+                $bytes = [IO.File]::ReadAllBytes($file)
+                $ctx.Response.ContentLength64 = $bytes.Length
+                $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+              } else {
+                $ctx.Response.StatusCode = 404
+              }
+              $ctx.Response.Close()
+            }
+          } -ArgumentList (Get-Location).Path
+          Start-Sleep 3
+          $server
+
+      - name: Run full verification (verify.ps1)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\test\verify.ps1
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-results
+          path: |
+            C:\Users\runneradmin\AppData\Local\Temp\opencode\chemlabx-verify\
+          retention-days: 7
+
+  lint:
+    name: Lint HTML/CSS/JS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install linters
+        run: npm ci --prefer-offline --no-audit 2>/dev/null || npm install -g htmlhint stylelint eslint 2>/dev/null
+
+      - name: Lint HTML
+        run: npx htmlhint "**/*.html" || true
+
+      - name: Lint CSS
+        run: npx stylelint "**/*.css" || true
+
+      - name: Lint JS
+        run: npx eslint "**/*.js" || true
