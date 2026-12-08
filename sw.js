@@ -1,4 +1,4 @@
-const CACHE = 'chemlabx-v14';
+const CACHE = 'chemlabx-v15';
 const APP_SHELL = [
     './',
     './index.html',
@@ -92,14 +92,14 @@ self.addEventListener('fetch', (event) => {
     if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
     event.respondWith(
         caches.match(request).then((cached) => {
-            const network = fetch(request).then((response) => {
+            if (cached) return cached;
+            return fetch(request).then((response) => {
                 if (response && response.status === 200 && response.type === 'basic') {
                     const clone = response.clone();
                     caches.open(CACHE).then((cache) => cache.put(request, clone));
                 }
                 return response;
-            }).catch(() => cached || new Response('', { status: 404, statusText: 'Not Found' }));
-            return cached || network;
+            }).catch(() => new Response('', { status: 503, statusText: 'Service Unavailable' }));
         })
     );
 });
