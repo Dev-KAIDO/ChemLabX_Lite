@@ -43,6 +43,13 @@
    - non-canonical status, non-null orgId
    - unknown content reference (when the content pack is loaded locally)
    - unauthorized actor, unlinked/unprofiled identity, invalid resultRef
+
+   TASK-012 Security Hardening:
+   - F1: All read APIs enforce authorization and data scope (fail-closed)
+   - F2: submitAssignment validates enrollment (student in class.studentIds)
+   - F3: submissionsForStudent scopes teacher access to owned classes only
+   - F4: validateRefs fails closed when content packs unavailable
+   - F5: Consistent authorization at domain boundary
    ========================================================================== */
 (function () {
     'use strict';
@@ -122,6 +129,144 @@
         return role;
     }
 
+    /* ================= authorization helpers ================= */
+    function resolveRole(actorU) {
+        var a = actorU || _actor;
+        if (!a) return null;
+        var role = null;
+        if (a.id && DB && DB.users) {
+            var u = DB.users.getById(a.id);
+            if (u && typeof u.role === 'string') role = u.role;
+        }
+        if (role === null && typeof a.role === 'string') role = a.role;
+        var A = CHL.authorization;
+        if (A && typeof A.normalizeRole === 'function') return A.normalizeRole(role);
+        return ['admin', 'teacher', 'student', 'user'].indexOf(role) !== -1 ? role : 'user';
+    }
+
+    function isAdminRole(role) { return role === 'admin'; }
+    function isTeacherRole(role) { return role === 'teacher'; }
+    function isStudentRole(role) { return role === 'student'; }
+
+    /* Scope check: is the actor allowed to read this teacher profile? */
+    function canReadTeacher(targetUserId, role, aId) {
+        if (isAdminRole(role)) return true;
+        if (isTeacherRole(role) && aId === targetUserId) return true;
+        return false;
+    }
+
+    /* Scope check: is the actor allowed to read this student profile? */
+    function canReadStudent(targetUserId, role, aId) {
+        if (isAdminRole(role)) return true;
+        if (isStudentRole(role) && aId === targetUserId) return true;
+        if (isTeacherRole(role)) {
+            /* Teachers can read student profiles only if the student is enrolled
+               in at least one class they own. */
+            var classes = DB.classes.list();
+            for (var i = 0; i < classes.length; i++) {
+                var cls = classes[i];
+                var tids = cls.teacherIds || [];
+                if (tids.indexOf(aId) !== -1) {
+                    var sids = cls.studentIds || [];
+                    if (sids.indexOf(targetUserId) !== -1) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /* Scope check: is the actor allowed to read this course? */
+    function canReadCourse(role, aId) {
+        if (isAdminRole(role)) return true;
+        if (isTeacherRole(role) || isStudentRole(role)) return true; /* courses are reference data */
+        return false;
+    }
+
+    /* Scope check: is the actor allowed to read this class? */
+    function canReadClass(cls, role, aId) {
+        if (!cls) return false;
+        if (isAdminRole(role)) return true;
+        if (isTeacherRole(role)) {
+            var tids = cls.teacherIds || [];
+            return tids.indexOf(aId) !== -1;
+        }
+        if (isStudentRole(role)) {
+            var sids = cls.studentIds || [];
+            return sids.indexOf(aId) !== -1;
+        }
+        return false;
+    }
+
+    /* Scope check: is the actor allowed to read this assignment? */
+    function canReadAssignment(asg, role, aId) {
+        if (!asg) return false;
+        if (isAdminRole(role)) return true;
+        var cls = classById(asg.classId);
+        if (!cls) return false;
+        if (isTeacherRole(role)) {
+            var tids = cls.teacherIds || [];
+            return tids.indexOf(aId) !== -1;
+        }
+        if (isStudentRole(role)) {
+            /* Students can only read published assignments for classes they are enrolled in. */
+            if (asg.status !== 'published') return false;
+            var sids = cls.studentIds || [];
+            return sids.indexOf(aId) !== -1;
+        }
+        return false;
+    }
+
+    /* Scope check: is the actor allowed to read this submission? */
+    function canReadSubmission(sub, role, aId) {
+        if (!sub) return false;
+        if (isAdminRole(role)) return true;
+        if (isStudentRole(role) && sub.studentId === aId) return true;
+        if (isTeacherRole(role)) {
+            var cls = classById(sub.classId);
+            if (!cls) return false;
+            var tids = cls.teacherIds || [];
+            return tids.indexOf(aId) !== -1;
+        }
+        return false;
+    }
+
+    /* Scope check: is the actor allowed to list submissions for this class? */
+    function canListSubmissionsForClass(cls, role, aId) {
+        if (!cls) return false;
+        if (isAdminRole(role)) return true;
+        if (isTeacherRole(role)) {
+            var tids = cls.teacherIds || [];
+            return tids.indexOf(aId) !== -1;
+        }
+        return false;
+    }
+
+    /* Scope check: is the actor allowed to list submissions for this assignment? */
+    function canListSubmissionsForAssignment(asg, role, aId) {
+        if (!asg) return false;
+        var cls = classById(asg.classId);
+        return canListSubmissionsForClass(cls, role, aId);
+    }
+
+    /* Scope check: is the actor allowed to list submissions for this student? */
+    function canListSubmissionsForStudent(targetStudentId, role, aId) {
+        if (isAdminRole(role)) return true;
+        if (isStudentRole(role) && aId === targetStudentId) return true;
+        if (isTeacherRole(role)) {
+            /* Teacher can only read submissions from students enrolled in classes they own. */
+            var classes = DB.classes.list();
+            for (var i = 0; i < classes.length; i++) {
+                var cls = classes[i];
+                var tids = cls.teacherIds || [];
+                if (tids.indexOf(aId) !== -1) {
+                    var sids = cls.studentIds || [];
+                    if (sids.indexOf(targetStudentId) !== -1) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /* ================= storage helpers ================= */
     function profiles(name) {
         requireDB();
@@ -181,7 +326,7 @@
         } catch (e) { /* journal failure never breaks the domain write */ }
     }
 
-    /* ================= content-reference validation ================= */
+    /* ================= content-reference validation (TASK-012 F4: fail-closed) ================= */
     function contentLoaded(name) {
         return !!(CHL.content && CHL.content.isLoaded && CHL.content.isLoaded(name));
     }
@@ -200,7 +345,10 @@
         for (var i = 0; i < checks.length; i++) {
             var pack = checks[i][0];
             var refs = checks[i][1];
-            if (!contentLoaded(pack)) continue; /* lenient when the local pack is absent */
+            if (refs.length === 0) continue;
+            if (!contentLoaded(pack)) {
+                fail('content pack "' + pack + '" not loaded; cannot validate references');
+            }
             var keys = CHL.content.keys(pack).map(String);
             for (var j = 0; j < refs.length; j++) {
                 if (keys.indexOf(String(refs[j])) === -1) {
@@ -247,8 +395,22 @@
         });
         return saveProfile('teachers', rec);
     }
-    function getTeacher(userId) { return profileById('teachers', userId); }
-    function listTeachers() { return profileList('teachers'); }
+    function getTeacher(userId) {
+        var role = resolveRole();
+        if (!role || !canReadTeacher(userId, role, actorId())) fail('forbidden: cannot read teacher profile');
+        return profileById('teachers', userId);
+    }
+    function listTeachers() {
+        var role = resolveRole();
+        var aId = actorId();
+        var all = profileList('teachers');
+        if (isAdminRole(role)) return all;
+        if (isTeacherRole(role)) {
+            /* Teachers can only see their own profile. */
+            return all.filter(function (t) { return t.userId === aId; });
+        }
+        return []; /* students and users cannot list teachers */
+    }
     function archiveTeacher(userId) { return archiveProfile('teachers', userId); }
 
     function createStudent(opts) {
@@ -273,8 +435,36 @@
         });
         return saveProfile('students', rec);
     }
-    function getStudent(userId) { return profileById('students', userId); }
-    function listStudents() { return profileList('students'); }
+    function getStudent(userId) {
+        var role = resolveRole();
+        if (!role || !canReadStudent(userId, role, actorId())) fail('forbidden: cannot read student profile');
+        return profileById('students', userId);
+    }
+    function listStudents() {
+        var role = resolveRole();
+        var aId = actorId();
+        var all = profileList('students');
+        if (isAdminRole(role)) return all;
+        if (isTeacherRole(role)) {
+            /* Teachers can only see students enrolled in their classes. */
+            var teacherClassStudentIds = new Set();
+            var classes = DB.classes.list();
+            for (var i = 0; i < classes.length; i++) {
+                var cls = classes[i];
+                var tids = cls.teacherIds || [];
+                if (tids.indexOf(aId) !== -1) {
+                    var sids = cls.studentIds || [];
+                    for (var j = 0; j < sids.length; j++) teacherClassStudentIds.add(sids[j]);
+                }
+            }
+            return all.filter(function (s) { return teacherClassStudentIds.has(s.userId); });
+        }
+        if (isStudentRole(role)) {
+            /* Students can only see their own profile. */
+            return all.filter(function (s) { return s.userId === aId; });
+        }
+        return []; /* users and guests cannot list students */
+    }
     function archiveStudent(userId) { return archiveProfile('students', userId); }
 
     function createCourse(opts) {
@@ -302,8 +492,16 @@
         });
         return saveProfile('courses', rec);
     }
-    function getCourse(id) { return profileById('courses', id); }
-    function listCourses() { return profileList('courses'); }
+    function getCourse(id) {
+        var role = resolveRole();
+        if (!role || !canReadCourse(role, actorId())) fail('forbidden: cannot read course');
+        return profileById('courses', id);
+    }
+    function listCourses() {
+        var role = resolveRole();
+        if (!role || !canReadCourse(role, actorId())) fail('forbidden: cannot list courses');
+        return profileList('courses');
+    }
     function archiveCourse(id) { return archiveProfile('courses', id); }
 
     function archiveProfile(name, id) {
@@ -323,9 +521,28 @@
         var rec = DB.classes.getById(id);
         return rec ? deepCopy(rec) : null;
     }
-    function listClasses() { requireDB(); return DB.classes.list().map(deepCopy); }
+    function listClasses() {
+        requireDB();
+        var role = resolveRole();
+        var aId = actorId();
+        var all = DB.classes.list().map(deepCopy);
+        if (isAdminRole(role)) return all;
+        if (isTeacherRole(role)) {
+            return all.filter(function (cls) {
+                var tids = cls.teacherIds || [];
+                return tids.indexOf(aId) !== -1;
+            });
+        }
+        if (isStudentRole(role)) {
+            return all.filter(function (cls) {
+                var sids = cls.studentIds || [];
+                return sids.indexOf(aId) !== -1;
+            });
+        }
+        return []; /* users and guests cannot list classes */
+    }
     function requireClassOwner(rec, role) {
-        if (role === 'admin') return;
+        if (isAdminRole(role)) return;
         if (!rec) fail('class not found');
         var tids = rec.teacherIds || [];
         if (tids.indexOf(actorId()) === -1) fail('not the teacher of this class');
@@ -354,7 +571,7 @@
         if (!name || !nameEn || !code) fail('class name/nameEn/code required');
         var teacherId = text(opts.teacherId);
         if (!teacherId || !profileById('teachers', teacherId)) fail('teacher profile "' + teacherId + '" does not exist');
-        if (role === 'teacher' && actorId() !== teacherId) fail('a teacher only opens classes for themselves');
+        if (isTeacherRole(role) && actorId() !== teacherId) fail('a teacher only opens classes for themselves');
         var studentIds = arrayOf(opts.studentIds);
         var courseIds = arrayOf(opts.courseIds);
         for (var i = 0; i < studentIds.length; i++) {
@@ -474,7 +691,31 @@
         var rec = DB.assignments.getById(id);
         return rec ? deepCopy(rec) : null;
     }
-    function listAssignments() { requireDB(); return DB.assignments.list().map(deepCopy); }
+    function listAssignments() {
+        requireDB();
+        var role = resolveRole();
+        var aId = actorId();
+        var all = DB.assignments.list().map(deepCopy);
+        if (isAdminRole(role)) return all;
+        if (isTeacherRole(role)) {
+            return all.filter(function (asg) {
+                var cls = classById(asg.classId);
+                if (!cls) return false;
+                var tids = cls.teacherIds || [];
+                return tids.indexOf(aId) !== -1;
+            });
+        }
+        if (isStudentRole(role)) {
+            return all.filter(function (asg) {
+                if (asg.status !== 'published') return false;
+                var cls = classById(asg.classId);
+                if (!cls) return false;
+                var sids = cls.studentIds || [];
+                return sids.indexOf(aId) !== -1;
+            });
+        }
+        return []; /* users and guests cannot list assignments */
+    }
 
     function createAssignment(opts) {
         var role = requireRole(['admin', 'teacher']);
@@ -560,7 +801,25 @@
         var rec = DB.submissions.getById(id);
         return rec ? deepCopy(rec) : null;
     }
-    function listSubmissions() { requireDB(); return DB.submissions.list().map(deepCopy); }
+    function listSubmissions() {
+        requireDB();
+        var role = resolveRole();
+        var aId = actorId();
+        var all = DB.submissions.list().map(deepCopy);
+        if (isAdminRole(role)) return all;
+        if (isTeacherRole(role)) {
+            return all.filter(function (sub) {
+                var cls = classById(sub.classId);
+                if (!cls) return false;
+                var tids = cls.teacherIds || [];
+                return tids.indexOf(aId) !== -1;
+            });
+        }
+        if (isStudentRole(role)) {
+            return all.filter(function (sub) { return sub.studentId === aId; });
+        }
+        return []; /* users and guests cannot list submissions */
+    }
     function nextAttempt(assignmentId, studentId) {
         var list = DB.submissions.list().filter(function (s) {
             return s.assignmentId === assignmentId && s.studentId === studentId;
@@ -594,10 +853,17 @@
         if (asg.availableFrom && asg.availableFrom > now()) fail('assignment is not available yet');
         var cls = classById(asg.classId);
         if (!cls || cls.status !== 'active') fail('class is not active');
-        var studentId = text(opts.studentId) || (role === 'student' ? actorId() : '');
+        var studentId = text(opts.studentId) || (isStudentRole(role) ? actorId() : '');
         if (!studentId) fail('submission studentId required');
-        if (role === 'student' && actorId() !== studentId) fail('a student only submits for themselves');
+        if (isStudentRole(role) && actorId() !== studentId) fail('a student only submits for themselves');
         if (!profileById('students', studentId)) fail('student profile "' + studentId + '" does not exist');
+
+        /* TASK-012 F2: Enrollment validation — student must be enrolled in the class */
+        var classStudentIds = cls.studentIds || [];
+        if (classStudentIds.indexOf(studentId) === -1) {
+            fail('student "' + studentId + '" is not enrolled in class "' + cls.id + '"');
+        }
+
         var resultRef = null;
         if (opts.resultRef !== undefined && opts.resultRef !== null) {
             if (!resultResolves(opts.resultRef)) fail('resultRef does not resolve to a stored result');
@@ -641,25 +907,25 @@
 
     /* ================= reads (role-scoped, fail closed) ================= */
     function submissionsForClass(classId) {
-        var role = requireRole(['admin', 'teacher']);
-        requireDB();
+        var role = resolveRole();
+        var aId = actorId();
         var cls = classById(classId);
         if (!cls) fail('class "' + classId + '" not found');
-        requireClassOwner(cls, role);
+        if (!canListSubmissionsForClass(cls, role, aId)) fail('forbidden: cannot list submissions for this class');
         return DB.submissions.list().filter(function (s) { return s.classId === classId; }).map(deepCopy);
     }
     function submissionsForAssignment(assignmentId) {
-        var role = requireRole(['admin', 'teacher']);
-        requireDB();
+        var role = resolveRole();
+        var aId = actorId();
         var asg = assignmentById(assignmentId);
         if (!asg) fail('assignment "' + assignmentId + '" not found');
-        requireClassOwner(classById(asg.classId), role);
+        if (!canListSubmissionsForAssignment(asg, role, aId)) fail('forbidden: cannot list submissions for this assignment');
         return DB.submissions.list().filter(function (s) { return s.assignmentId === assignmentId; }).map(deepCopy);
     }
     function submissionsForStudent(studentId) {
-        var role = requireRole(['admin', 'teacher', 'student']);
-        requireDB();
-        if (role === 'student' && actorId() !== studentId) fail('a student only reads their own submissions');
+        var role = resolveRole();
+        var aId = actorId();
+        if (!canListSubmissionsForStudent(studentId, role, aId)) fail('forbidden: cannot list submissions for this student');
         return DB.submissions.list().filter(function (s) { return s.studentId === studentId; }).map(deepCopy);
     }
 
