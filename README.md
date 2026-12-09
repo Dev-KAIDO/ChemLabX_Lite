@@ -6,7 +6,7 @@
 
 <a href="https://dev-kaido.github.io/ChemLabX_Lite/"><img src="https://img.shields.io/badge/Launch%20the%20lab-Live%20demo-0f766e?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Launch live ChemLabX Lite"></a>
 <a href="https://github.com/Dev-KAIDO/ChemLabX_Lite"><img src="https://img.shields.io/badge/Repository-ChemLabX__Lite-164e63?style=for-the-badge&logo=github&logoColor=white" alt="Repository"></a>
-<a href="#التحقق"><img src="https://img.shields.io/badge/143%2F143-checks%20green-16a34a?style=for-the-badge" alt="143 checks green"></a>
+<a href="#التحقق"><img src="https://img.shields.io/badge/178%2F178-checks%20green-16a34a?style=for-the-badge" alt="178 checks green"></a>
 <a href="#privacy--offline-first"><img src="https://img.shields.io/badge/Offline--first-Privacy--friendly-2563eb?style=for-the-badge" alt="Offline first and privacy friendly"></a>
 <a href="https://github.com/Dev-KAIDO/ChemLabX_Lite/actions/workflows/ci.yml"><img src="https://github.com/Dev-KAIDO/ChemLabX_Lite/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
@@ -180,19 +180,20 @@ python -m http.server 8765
 
 ## التحقق
 
-الحالة الحالية:
+الحالة الحالية (TASK-012.1 complete):
 
 <div align="center">
 
-<img src="https://img.shields.io/badge/143-PASS-16a34a?style=for-the-badge" alt="143 tests pass">
+<img src="https://img.shields.io/badge/178%2F178-checks%20green-16a34a?style=for-the-badge" alt="178 checks pass">
 <img src="https://img.shields.io/badge/0-FAIL-475569?style=for-the-badge" alt="0 tests fail">
 <img src="https://img.shields.io/badge/10%2F10-pages%20checked-0f766e?style=for-the-badge" alt="10 out of 10 pages checked">
 <img src="https://img.shields.io/badge/content-37%2F37-2563eb?style=for-the-badge" alt="Content 37 out of 37">
+<img src="https://img.shields.io/badge/TASK--012.1-complete-16a34a?style=for-the-badge" alt="TASK-012.1 complete">
 
 </div>
 
 ```powershell
-# 143 فحصًا في online / offline×2 / preload
+# 178 فحصًا في online / offline×2 / preload
 # + 10 صفحات + Service Worker cold-start
 powershell -NoProfile -ExecutionPolicy Bypass -File test/verify.ps1
 
