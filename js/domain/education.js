@@ -906,6 +906,33 @@
     }
 
     /* ================= reads (role-scoped, fail closed) ================= */
+    function getClass(id) {
+        var role = resolveRole();
+        var aId = actorId();
+        if (!role || !aId) fail('forbidden: cannot read class');
+        var cls = classById(id);
+        if (!cls) fail('class "' + id + '" not found');
+        if (!canReadClass(cls, role, aId)) fail('forbidden: cannot read class');
+        return cls;
+    }
+    function getAssignment(id) {
+        var role = resolveRole();
+        var aId = actorId();
+        if (!role || !aId) fail('forbidden: cannot read assignment');
+        var asg = assignmentById(id);
+        if (!asg) fail('assignment "' + id + '" not found');
+        if (!canReadAssignment(asg, role, aId)) fail('forbidden: cannot read assignment');
+        return asg;
+    }
+    function getSubmission(id) {
+        var role = resolveRole();
+        var aId = actorId();
+        if (!role || !aId) fail('forbidden: cannot read submission');
+        var sub = submissionById(id);
+        if (!sub) fail('submission "' + id + '" not found');
+        if (!canReadSubmission(sub, role, aId)) fail('forbidden: cannot read submission');
+        return sub;
+    }
     function submissionsForClass(classId) {
         var role = resolveRole();
         var aId = actorId();
@@ -956,20 +983,20 @@
         listCourses: listCourses,
         archiveCourse: archiveCourse,
         createClass: createClass,
-        getClass: classById,
+        getClass: getClass,
         listClasses: listClasses,
         updateClass: updateClass,
         addStudentToClass: addStudentToClass,
         removeStudentFromClass: removeStudentFromClass,
         archiveClass: archiveClass,
         createAssignment: createAssignment,
-        getAssignment: assignmentById,
+        getAssignment: getAssignment,
         listAssignments: listAssignments,
         publishAssignment: publishAssignment,
         archiveAssignment: archiveAssignment,
         submitAssignment: submitAssignment,
         returnSubmission: returnSubmission,
-        getSubmission: submissionById,
+        getSubmission: getSubmission,
         listSubmissions: listSubmissions,
         submissionsForClass: submissionsForClass,
         submissionsForAssignment: submissionsForAssignment,

@@ -1393,6 +1393,9 @@
             var jAsg = ED.publishAssignment(ED.createAssignment({
                 id: _kRun + '-jasg', classId: jClass.id, title: 'JA', titleEn: 'JA', lessonRefs: [1]
             }).id);
+            /* Enroll student before submission (F2 enrollment validation) */
+            act({ id: _kTeacherUser.id });
+            ED.addStudentToClass(jClass.id, _kStudentUser.id);
             act({ id: _kStudentUser.id });
             var jSub = ED.submitAssignment({ assignmentId: jAsg.id });
             var jlist = window.CHL.changeJournal.list();
@@ -1403,10 +1406,10 @@
                 if (ch.op !== 'upsert') allUpsert = false;
                 actual[ch.entityType] = (actual[ch.entityType] || 0) + 1;
             }
-            var k27 = cntAfterCourse === 0 && jlist.length === 4 &&
-                JSON.stringify(actual) === '{"class":1,"assignment":2,"submission":1}' &&
+            var k27 = cntAfterCourse === 0 && jlist.length === 5 &&
+                JSON.stringify(actual) === '{"class":2,"assignment":2,"submission":1}' &&
                 allUpsert && window.CHL.changeJournal.status().failures.length === 0;
-            record('K27', 'Journal discipline: class/assignment/submission upserts only; profiles NOT journaled',
+            record('K27', 'Journal discipline: class/assignment/submission upserts only; profiles NOT journaled (addStudentToClass journals class)',
                 k27, JSON.stringify(actual));
 
             var k28 = JSON.stringify(window.CHL.authorization.PERMISSION_NAMES) === _kSnap.perms &&
@@ -1517,7 +1520,20 @@
             if (!ED.getStudent(_kStudentUser.id)) {
                 ED.createStudent({ userId: _kStudentUser.id });
             }
-            var teacher2Id = null; /* second teacher not created due to test environment limitation */
+
+            /* Create a second teacher with a reliable fixture */
+            var teacher2Id;
+            var teacher2UserId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            function simpleHash(str) { var h = 5381; for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 'h' + Math.abs(h).toString(36); }
+            window.CHLDB.users.upsert(teacher2UserId, {
+                id: teacher2UserId, name: 'Teacher B', nameEn: 'Teacher B', email: 'teacherb-' + teacher2UserId + '@test.com',
+                pass: simpleHash('teacher123'), role: 'teacher', school: 'School B', schoolEn: 'School B', level: 'advanced',
+                createdAt: Date.now(), progress: { xp: 0, quizBest: 0, lessonsDone: [], experimentsDone: [], dangerousReactions: 0, achievements: {} }
+            });
+            var tRefB = ED.createTeacher({ userId: teacher2UserId, school: 'School B', schoolEn: 'School B' });
+            if (!tRefB || !tRefB.id) { throw new Error('Failed to create Teacher B'); }
+            teacher2Id = tRefB.id;
+
             var class1 = ED.createClass({
                 id: _kRun + '-Lclass1', name: 'L Class 1', nameEn: 'L Class 1', code: 'LCL1' + _kRun,
                 teacherId: _kTeacherUser.id, studentIds: [_kStudentUser.id], courseIds: []
@@ -1525,6 +1541,11 @@
             var class2 = ED.createClass({
                 id: _kRun + '-Lclass2', name: 'L Class 2', nameEn: 'L Class 2', code: 'LCL2' + _kRun,
                 teacherId: _kTeacherUser.id, studentIds: [], courseIds: []
+            });
+            /* Class owned by Teacher B, no students enrolled */
+            var classB = ED.createClass({
+                id: _kRun + '-LclassB', name: 'L Class B', nameEn: 'L Class B', code: 'LCLB' + _kRun,
+                teacherId: teacher2Id, studentIds: [], courseIds: []
             });
             var asg1 = ED.publishAssignment(ED.createAssignment({
                 id: _kRun + '-Lasg1', classId: class1.id, title: 'L Asg 1', titleEn: 'L Asg 1',
@@ -1534,14 +1555,18 @@
                 id: _kRun + '-Lasg2', classId: class2.id, title: 'L Asg 2', titleEn: 'L Asg 2',
                 lessonRefs: [2], availableFrom: 1000000000000, dueAt: 1760000000000
             }).id);
+            var asgB = ED.publishAssignment(ED.createAssignment({
+                id: _kRun + '-LasgB', classId: classB.id, title: 'L Asg B', titleEn: 'L Asg B',
+                lessonRefs: [1], availableFrom: 1000000000000, dueAt: 1760000000000
+            }).id);
             var asgDraft = ED.createAssignment({
                 id: _kRun + '-Lasgd', classId: class1.id, title: 'L Draft', titleEn: 'L Draft',
                 lessonRefs: [1]
             }).id;
 
             var l1 = true;
-            try { act(null); ED.listSubmissions(); l1 = false; } catch (e) {}
-            record('L1', 'Guest cannot list private submissions', l1, '');
+            try { act(null); var subs = ED.listSubmissions(); l1 = Array.isArray(subs) && subs.length === 0; } catch (e) { l1 = false; }
+            record('L1', 'Guest cannot list private submissions (returns empty)', l1, '');
 
             var l2 = true;
             try { act(null); ED.getStudent(_kStudentUser.id); l2 = false; } catch (e) {}
@@ -1555,17 +1580,18 @@
             try { act({ id: 'other-student', role: 'student' }); ED.submissionsForStudent(_kStudentUser.id); l4 = false; } catch (e) {}
             record('L4', 'Student A cannot read Student B submissions', l4, '');
 
+            /* --- New authorization tests for getClass, getAssignment, getSubmission --- */
             var l5 = true;
             try { act({ id: _kStudentUser.id }); ED.getAssignment(asgDraft); l5 = false; } catch (e) {}
             record('L5', 'Student cannot read unpublished assignments', l5, '');
 
             var l6 = true;
-            try { act({ id: _kStudentUser.id }); ED.getClass(class2.id); l6 = false; } catch (e) {}
-            record('L6', 'Student cannot access unrelated classes', l6, '');
+            try { act({ id: _kStudentUser.id }); ED.getClass(classB.id); l6 = false; } catch (e) {}
+            record('L6', 'Student cannot access unrelated classes (Teacher B class)', l6, '');
 
             var l7 = true;
-            try { act({ id: _kStudentUser.id }); ED.submitAssignment({ assignmentId: asg2.id }); l7 = false; } catch (e) {}
-            record('L7', 'Student cannot submit to class they are not enrolled in', l7, '');
+            try { act({ id: _kStudentUser.id }); ED.submitAssignment({ assignmentId: asgB.id }); l7 = false; } catch (e) {}
+            record('L7', 'Student cannot submit to class they are not enrolled in (Teacher B class)', l7, '');
 
             var l8 = true;
             try { act({ id: _kStudentUser.id }); ED.submitAssignment({ assignmentId: asg1.id, studentId: 'other-student' }); l8 = false; } catch (e) {}
@@ -1575,42 +1601,106 @@
             try { act({ id: _kStudentUser.id }); var sub = ED.submitAssignment({ assignmentId: asg1.id }); l9 = sub && sub.status === 'submitted'; } catch (e) { l9 = false; }
             record('L9', 'Student can submit to enrolled class when assignment published', l9, '');
 
-            if (teacher2Id) {
-                var l10 = true;
-                try { act({ id: teacher2Id }); ED.listClasses(); l10 = false; } catch (e) {}
-                record('L10', 'Teacher A cannot list Teacher B classes', l10, '');
+            var l10 = true;
+            try { act(null); ED.getClass(class1.id); l10 = false; } catch (e) {}
+            record('L10', 'Guest cannot read a class', l10, '');
 
-                var l11 = true;
-                try { act({ id: teacher2Id }); ED.listAssignments(); l11 = false; } catch (e) {}
-                record('L11', 'Teacher A cannot read Teacher B assignments', l11, '');
+            var l11 = true;
+            try { act(null); ED.getAssignment(asg1.id); l11 = false; } catch (e) {}
+            record('L11', 'Guest cannot read an assignment', l11, '');
 
-                var l12 = true;
-                try { act({ id: teacher2Id }); ED.submissionsForClass(class1.id); l12 = false; } catch (e) {}
-                record('L12', 'Teacher A cannot read submissions from Teacher B class', l12, '');
+            var l12 = true;
+            try { act({ id: 'other-student', role: 'student' }); ED.getSubmission(sub.id); l12 = false; } catch (e) {}
+            record('L12', 'Student A cannot read Student B submission via getSubmission', l12, '');
 
-                var l13 = true;
-                try { act({ id: teacher2Id }); ED.submissionsForStudent(_kStudentUser.id); l13 = false; } catch (e) {}
-                record('L13', 'Teacher A cannot read arbitrary student submissions', l13, '');
+            var l13 = true;
+            try { act({ id: teacher2Id }); ED.getClass(class1.id); l13 = false; } catch (e) {}
+            record('L13', 'Teacher A cannot read Teacher B class via getClass', l13, '');
 
-                var l14 = true;
-                try { act({ id: _kTeacherUser.id }); var subs = ED.submissionsForClass(class1.id); l14 = subs.length >= 1; } catch (e) { l14 = false; }
-                record('L14', 'Teacher can read submissions belonging to their own class', l14, 'count=' + (subs ? subs.length : 0));
-            } else {
-                record('L10', 'Teacher A cannot list Teacher B classes (no second teacher)', true, 'skipped');
-                record('L11', 'Teacher A cannot read Teacher B assignments (no second teacher)', true, 'skipped');
-                record('L12', 'Teacher A cannot read submissions from Teacher B class (no second teacher)', true, 'skipped');
-                record('L13', 'Teacher A cannot read arbitrary student submissions (no second teacher)', true, 'skipped');
-                record('L14', 'Teacher can read submissions belonging to their own class', true, 'count=0');
-            }
+            var l14 = true;
+            try { act({ id: teacher2Id }); ED.getAssignment(asg1.id); l14 = false; } catch (e) {}
+            record('L14', 'Teacher A cannot read Teacher B assignment via getAssignment', l14, '');
 
             var l15 = true;
-            try { act({ id: _kAdminUser.id }); var allSubs = ED.listSubmissions(); l15 = Array.isArray(allSubs) && allSubs.length >= 1; } catch (e) { l15 = false; }
-            record('L15', 'Admin can perform authorized administrative reads', l15, 'count=' + (allSubs ? allSubs.length : 0));
+            try { act({ id: teacher2Id }); ED.getSubmission(sub.id); l15 = false; } catch (e) {}
+            record('L15', 'Teacher A cannot read Student B submission via getSubmission', l15, '');
 
             var l16 = true;
-            try { act({ id: 'unknown', role: 'administrator' }); ED.createCourse({ name: 'X', nameEn: 'X', code: 'X' + _kRun }); l16 = false; } catch (e) {}
-            try { act({ role: 'manager' }); ED.getStudent(_kStudentUser.id); l16 = false; } catch (e) {}
-            record('L16', 'Unknown roles fail closed', l16, '');
+            try { act({ id: _kStudentUser.id }); ED.submitAssignment({ assignmentId: asg2.id }); l16 = false; } catch (e) {}
+            record('L16', 'Student cannot submit to class they are not enrolled in (class2)', l16, '');
+
+            var l17 = true;
+            try { act({ id: _kStudentUser.id }); ED.submitAssignment({ assignmentId: asg1.id, studentId: 'other-student' }); l17 = false; } catch (e) {}
+            record('L17', 'Student cannot submit on behalf of another student', l17, '');
+
+            var l18 = true;
+            try { act({ id: _kStudentUser.id }); var sub = ED.submitAssignment({ assignmentId: asg1.id }); l18 = sub && sub.status === 'submitted'; } catch (e) { l18 = false; }
+            record('L18', 'Student can submit to enrolled class when assignment published', l18, '');
+
+            var l19 = true;
+            try { 
+                act({ id: teacher2Id }); 
+                var classes = ED.listClasses(); 
+                l19 = classes.length === 1 && classes[0].id === classB.id; 
+            } catch (e) { l19 = false; }
+            record('L19', 'Teacher B can list only their own classes', l19, 'count=' + (classes ? classes.length : 0));
+
+            var l20 = true;
+            try { 
+                act({ id: teacher2Id }); 
+                var assignments = ED.listAssignments(); 
+                l20 = assignments.length === 1 && assignments[0].id === asgB.id; 
+            } catch (e) { l20 = false; }
+            record('L20', 'Teacher B can list only their own assignments', l20, 'count=' + (assignments ? assignments.length : 0));
+
+            var l21 = true;
+            try { 
+                act({ id: _kTeacherUser.id }); 
+                var teacherAClasses = ED.listClasses(); 
+                l21 = teacherAClasses.every(function(c) { return c.id !== classB.id; }); 
+            } catch (e) { l21 = false; }
+            record('L21', 'Teacher A cannot see Teacher B classes in listClasses', l21, '');
+
+            var l22 = true;
+            try { 
+                act({ id: _kTeacherUser.id }); 
+                var teacherAAssignments = ED.listAssignments(); 
+                l22 = teacherAAssignments.every(function(a) { return a.id !== asgB.id; }); 
+            } catch (e) { l22 = false; }
+            record('L22', 'Teacher A cannot see Teacher B assignments in listAssignments', l22, '');
+
+            var l23 = true;
+            try { 
+                act({ id: teacher2Id }); 
+                ED.submissionsForClass(class1.id); 
+                l23 = false; 
+            } catch (e) {}
+            record('L23', 'Teacher B cannot read submissions from Teacher A class', l23, '');
+
+            var l24 = true;
+            try { 
+                act({ id: teacher2Id }); 
+                ED.submissionsForStudent(_kStudentUser.id); 
+                l24 = false; 
+            } catch (e) {}
+            record('L24', 'Teacher B cannot read arbitrary student submissions', l24, '');
+
+            var l25 = true;
+            try { 
+                act({ id: _kTeacherUser.id }); 
+                var subs = ED.submissionsForClass(class1.id); 
+                l25 = subs.length >= 1; 
+            } catch (e) { l25 = false; }
+            record('L25', 'Teacher A can read submissions belonging to their own class', l25, 'count=' + (subs ? subs.length : 0));
+
+            var l24 = true;
+            try { act({ id: _kAdminUser.id }); var allSubs = ED.listSubmissions(); l24 = Array.isArray(allSubs) && allSubs.length >= 1; } catch (e) { l24 = false; }
+            record('L24', 'Admin can perform authorized administrative reads', l24, 'count=' + (allSubs ? allSubs.length : 0));
+
+            var l25 = true;
+            try { act({ id: 'unknown', role: 'administrator' }); ED.createCourse({ name: 'X', nameEn: 'X', code: 'X' + _kRun }); l25 = false; } catch (e) {}
+            try { act({ role: 'manager' }); ED.getStudent(_kStudentUser.id); l25 = false; } catch (e) {}
+            record('L25', 'Unknown roles fail closed', l25, '');
 
             /* Content reference validation (F4) */
             var l17 = true;
@@ -1637,39 +1727,40 @@
             } catch (e) {}
             record('L19', 'Unknown quiz references are rejected', l19, '');
 
-            var l20 = true;
+            var l26 = true;
             try {
                 act({ id: _kTeacherUser.id });
                 var okAsg = ED.createAssignment({ id: _kRun + '-Lcf4', classId: class1.id, title: 'OK', titleEn: 'OK', lessonRefs: [1] });
-                l20 = okAsg && okAsg.lessonRefs && okAsg.lessonRefs[0] === 1;
-            } catch (e) { l20 = false; }
-            record('L20', 'Existing valid content references remain accepted (lessons)', l20, '');
+                l26 = okAsg && okAsg.lessonRefs && okAsg.lessonRefs[0] === 1;
+            } catch (e) { l26 = false; }
+            record('L26', 'Existing valid content references remain accepted (lessons)', l26, '');
 
             /* Regression checks */
-            var l21 = true;
+            var l27 = true;
             try {
                 act({ id: _kStudentUser.id });
                 var sub = ED.submitAssignment({ assignmentId: asg1.id });
-                l21 = sub && sub.status === 'submitted' && sub.attempt >= 1;
-            } catch (e) { l21 = false; }
-            record('L21', 'Existing submission lifecycle behavior remains intact', l21, '');
+                l27 = sub && sub.status === 'submitted' && sub.attempt >= 1;
+            } catch (e) { l27 = false; }
+            record('L27', 'Existing submission lifecycle behavior remains intact', l27, '');
 
             act({ id: _kTeacherUser.id });
             var asgPub = ED.publishAssignment(ED.createAssignment({
                 id: _kRun + '-Lpub', classId: class1.id, title: 'Pub', titleEn: 'Pub', lessonRefs: [1]
             }).id);
-            var l22 = true;
-            try { ED.archiveAssignment(asgPub.id); } catch (e) { l22 = false; }
-            record('L22', 'Existing assignment archive behavior remains intact', l22, '');
+            var l28 = true;
+            try { ED.archiveAssignment(asgPub.id); } catch (e) { l28 = false; }
+            record('L28', 'Existing assignment archive behavior remains intact', l28, '');
 
-            var l23 = true;
+            var l29 = true;
             try {
                 window.CHL.changeJournal.clear();
                 act({ id: _kTeacherUser.id });
                 var jc = ED.createClass({ id: _kRun + '-Ljc', name: 'JC', nameEn: 'JC', code: 'LJC' + _kRun, teacherId: _kTeacherUser.id });
                 var ja = ED.publishAssignment(ED.createAssignment({ id: _kRun + '-Lja', classId: jc.id, title: 'JA', titleEn: 'JA', lessonRefs: [1] }).id);
-                act({ id: _kStudentUser.id });
+                act({ id: _kTeacherUser.id });
                 ED.addStudentToClass(jc.id, _kStudentUser.id);
+                act({ id: _kStudentUser.id });
                 var js = ED.submitAssignment({ assignmentId: ja.id });
                 var jlist = window.CHL.changeJournal.list();
                 var actual = {};
@@ -1677,19 +1768,19 @@
                     var ch = jlist[ji];
                     actual[ch.entityType] = (actual[ch.entityType] || 0) + 1;
                 }
-                l23 = actual.class === 1 && actual.assignment === 2 && actual.submission === 1;
-            } catch (e) { l23 = false; }
-            record('L23', 'Existing Change Journal behavior remains intact', l23, '');
+                l29 = actual.class === 2 && actual.assignment === 2 && actual.submission === 1;
+            } catch (e) { l29 = false; }
+            record('L29', 'Existing Change Journal behavior remains intact (addStudentToClass journals class)', l29, '');
 
             /* Page-compatible fields check */
-            var l24 = true;
+            var l30 = true;
             try {
                 var asg = ED.getAssignment(asg1.id);
                 var sub = ED.getSubmission(sub.id);
-                l24 = asg && typeof asg.dueDate === 'number' && asg.dueDate === asg.dueAt &&
+                l30 = asg && typeof asg.dueDate === 'number' && asg.dueDate === asg.dueAt &&
                       sub && typeof sub.userId === 'string' && sub.userId === sub.studentId;
-            } catch (e) { l24 = false; }
-            record('L24', 'No regression in existing page-compatible fields', l24, '');
+            } catch (e) { l30 = false; }
+            record('L30', 'No regression in existing page-compatible fields', l30, '');
 
             ED.setActor(null);
         } catch (e) {
