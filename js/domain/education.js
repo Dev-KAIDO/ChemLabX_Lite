@@ -105,9 +105,11 @@
     function actor() { return _actor; }
     function actorId() { return (_actor && _actor.id) ? String(_actor.id) : null; }
 
-    /* Resolve the acting role. When the actor id maps to a real stored user
-       record its role wins (an explicit spoofed role cannot elevate);
-       otherwise the provided role string is normalized fail-closed. */
+    /* Resolve the acting role. The stored user's role is the ONLY authority.
+       A caller-supplied role is NEVER trusted. If the actor ID does not resolve
+       to a stored user, access is denied (fail closed). Unknown roles never
+       normalize to admin or teacher. Guest is an explicit least-privilege state
+       (role 'user') when actor.guest === true. */
     function roleOf(actorU) {
         var a = actorU || _actor;
         if (!a) return null;
@@ -116,7 +118,12 @@
             var u = DB.users.getById(a.id);
             if (u && typeof u.role === 'string') role = u.role;
         }
-        if (role === null && typeof a.role === 'string') role = a.role;
+        /* NO fallback to a.role - stored user role is the ONLY authority */
+        /* Exception: explicit guest actor gets least-privilege 'user' role */
+        if (role === null) {
+            if (a && a.guest === true) return 'user';
+            return null; /* actor not found in DB and not a guest -> deny */
+        }
         var A = CHL.authorization;
         if (A && typeof A.normalizeRole === 'function') return A.normalizeRole(role);
         return ['admin', 'teacher', 'student', 'user'].indexOf(role) !== -1 ? role : 'user';
@@ -138,7 +145,12 @@
             var u = DB.users.getById(a.id);
             if (u && typeof u.role === 'string') role = u.role;
         }
-        if (role === null && typeof a.role === 'string') role = a.role;
+        /* NO fallback to a.role - stored user role is the ONLY authority */
+        /* Exception: explicit guest actor gets least-privilege 'user' role */
+        if (role === null) {
+            if (a && a.guest === true) return 'user';
+            return null; /* actor not found in DB and not a guest -> deny */
+        }
         var A = CHL.authorization;
         if (A && typeof A.normalizeRole === 'function') return A.normalizeRole(role);
         return ['admin', 'teacher', 'student', 'user'].indexOf(role) !== -1 ? role : 'user';
@@ -525,6 +537,7 @@
         requireDB();
         var role = resolveRole();
         var aId = actorId();
+        if (!role || !aId) fail('forbidden: cannot list classes');
         var all = DB.classes.list().map(deepCopy);
         if (isAdminRole(role)) return all;
         if (isTeacherRole(role)) {
@@ -695,6 +708,7 @@
         requireDB();
         var role = resolveRole();
         var aId = actorId();
+        if (!role || !aId) fail('forbidden: cannot list assignments');
         var all = DB.assignments.list().map(deepCopy);
         if (isAdminRole(role)) return all;
         if (isTeacherRole(role)) {
@@ -805,6 +819,7 @@
         requireDB();
         var role = resolveRole();
         var aId = actorId();
+        if (!role || !aId) fail('forbidden: cannot list submissions');
         var all = DB.submissions.list().map(deepCopy);
         if (isAdminRole(role)) return all;
         if (isTeacherRole(role)) {

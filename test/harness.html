@@ -1565,7 +1565,10 @@
             }).id;
 
             var l1 = true;
-            try { act(null); var subs = ED.listSubmissions(); l1 = Array.isArray(subs) && subs.length === 0; } catch (e) { l1 = false; }
+            try { 
+                var guest = window.CHLAuth ? window.CHLAuth.guest() : null; 
+                if (guest) { act(guest); var subs = ED.listSubmissions(); l1 = Array.isArray(subs) && subs.length === 0; } else l1 = false; 
+            } catch (e) { l1 = false; }
             record('L1', 'Guest cannot list private submissions (returns empty)', l1, '');
 
             var l2 = true;
@@ -1702,57 +1705,107 @@
             try { act({ role: 'manager' }); ED.getStudent(_kStudentUser.id); l25 = false; } catch (e) {}
             record('L25', 'Unknown roles fail closed', l25, '');
 
+            /* Actor forgery / identity trust tests (TASK-012.2) */
+            var l26 = true;
+            try { act({ id: 'nonexistent-user', role: 'admin' }); ED.listSubmissions(); l26 = false; } catch (e) {}
+            record('L26', 'Nonexistent user with role:admin is denied', l26, '');
+
+            var l27 = true;
+            try { act({ id: 'nonexistent-user', role: 'teacher' }); ED.listClasses(); l27 = false; } catch (e) {}
+            record('L27', 'Nonexistent user with role:teacher is denied', l27, '');
+
+            var l28 = true;
+            try { act({ id: 'nonexistent-user', role: 'student' }); ED.getStudent(_kStudentUser.id); l28 = false; } catch (e) {}
+            record('L28', 'Nonexistent user with role:student is denied', l28, '');
+
+            /* Valid user cannot elevate privileges via supplied role - test admin-only operations */
+            var l29 = true;
+            try { act({ id: _kStudentUser.id, role: 'admin' }); ED.createTeacher({ userId: 'fake', school: 'X' }); l29 = false; } catch (e) {}
+            record('L29', 'Valid student cannot become admin via supplied role (createTeacher denied)', l29, '');
+
+            var l30 = true;
+            try { act({ id: _kTeacherUser.id, role: 'admin' }); ED.createTeacher({ userId: 'fake', school: 'X' }); l30 = false; } catch (e) {}
+            record('L30', 'Valid teacher cannot become admin via supplied role (createTeacher denied)', l30, '');
+
+            var l31 = true;
+            try { act(null); ED.listClasses(); l31 = false; } catch (e) {}
+            record('L31', 'Missing actor is denied', l31, '');
+
+            var l32 = true;
+            try { act({ id: 'nonexistent-user', role: 'superuser' }); ED.listSubmissions(); l32 = false; } catch (e) {}
+            record('L32', 'Unknown role for nonexistent user is denied', l32, '');
+
+            /* Legitimate workflows still work */
+            var l33 = true;
+            try { act({ id: _kAdminUser.id }); var subs = ED.listSubmissions(); l33 = Array.isArray(subs); } catch (e) { l33 = false; }
+            record('L33', 'Legitimate admin workflow works', l33, '');
+
+            var l34 = true;
+            try { act({ id: _kTeacherUser.id }); var classes = ED.listClasses(); l34 = Array.isArray(classes); } catch (e) { l34 = false; }
+            record('L34', 'Legitimate teacher workflow works', l34, '');
+
+            var l35 = true;
+            try { act({ id: _kStudentUser.id }); var asg = ED.getAssignment(asg1.id); l35 = !!asg; } catch (e) { l35 = false; }
+            record('L35', 'Legitimate student workflow works', l35, '');
+
+            var l36 = true;
+            try { 
+                var guest = window.CHLAuth ? window.CHLAuth.guest() : null; 
+                if (guest) { act(guest); var asgs = ED.listAssignments(); l36 = Array.isArray(asgs); } else l36 = false; 
+            } catch (e) { l36 = false; }
+            record('L36', 'Legitimate guest workflow works (least privilege)', l36, '');
+
             /* Content reference validation (F4) */
-            var l17 = true;
+            var l37 = true;
             try {
                 act({ id: _kTeacherUser.id });
                 ED.createAssignment({ id: _kRun + '-Lcf1', classId: class1.id, title: 'X', titleEn: 'X', lessonRefs: [999] });
-                l17 = false;
+                l37 = false;
             } catch (e) {}
-            record('L17', 'Missing content packs reject assignment creation (lessons)', l17, '');
+            record('L37', 'Missing content packs reject assignment creation (lessons)', l37, '');
 
-            var l18 = true;
+            var l38 = true;
             try {
                 act({ id: _kTeacherUser.id });
                 ED.createAssignment({ id: _kRun + '-Lcf2', classId: class1.id, title: 'X', titleEn: 'X', experimentRefs: ['Xx+Xx'] });
-                l18 = false;
+                l38 = false;
             } catch (e) {}
-            record('L18', 'Unknown experiment references are rejected', l18, '');
+            record('L38', 'Unknown experiment references are rejected', l38, '');
 
-            var l19 = true;
+            var l39 = true;
             try {
                 act({ id: _kTeacherUser.id });
                 ED.createAssignment({ id: _kRun + '-Lcf3', classId: class1.id, title: 'X', titleEn: 'X', quizRefs: [999] });
-                l19 = false;
+                l39 = false;
             } catch (e) {}
-            record('L19', 'Unknown quiz references are rejected', l19, '');
+            record('L39', 'Unknown quiz references are rejected', l39, '');
 
-            var l26 = true;
+            var l40 = true;
             try {
                 act({ id: _kTeacherUser.id });
                 var okAsg = ED.createAssignment({ id: _kRun + '-Lcf4', classId: class1.id, title: 'OK', titleEn: 'OK', lessonRefs: [1] });
-                l26 = okAsg && okAsg.lessonRefs && okAsg.lessonRefs[0] === 1;
-            } catch (e) { l26 = false; }
-            record('L26', 'Existing valid content references remain accepted (lessons)', l26, '');
+                l40 = okAsg && okAsg.lessonRefs && okAsg.lessonRefs[0] === 1;
+            } catch (e) { l40 = false; }
+            record('L40', 'Existing valid content references remain accepted (lessons)', l40, '');
 
             /* Regression checks */
-            var l27 = true;
+            var l41 = true;
             try {
                 act({ id: _kStudentUser.id });
                 var sub = ED.submitAssignment({ assignmentId: asg1.id });
-                l27 = sub && sub.status === 'submitted' && sub.attempt >= 1;
-            } catch (e) { l27 = false; }
-            record('L27', 'Existing submission lifecycle behavior remains intact', l27, '');
+                l41 = sub && sub.status === 'submitted' && sub.attempt >= 1;
+            } catch (e) { l41 = false; }
+            record('L41', 'Existing submission lifecycle behavior remains intact', l41, '');
 
             act({ id: _kTeacherUser.id });
             var asgPub = ED.publishAssignment(ED.createAssignment({
                 id: _kRun + '-Lpub', classId: class1.id, title: 'Pub', titleEn: 'Pub', lessonRefs: [1]
             }).id);
-            var l28 = true;
-            try { ED.archiveAssignment(asgPub.id); } catch (e) { l28 = false; }
-            record('L28', 'Existing assignment archive behavior remains intact', l28, '');
+            var l42 = true;
+            try { ED.archiveAssignment(asgPub.id); } catch (e) { l42 = false; }
+            record('L42', 'Existing assignment archive behavior remains intact', l42, '');
 
-            var l29 = true;
+            var l43 = true;
             try {
                 window.CHL.changeJournal.clear();
                 act({ id: _kTeacherUser.id });
@@ -1768,19 +1821,19 @@
                     var ch = jlist[ji];
                     actual[ch.entityType] = (actual[ch.entityType] || 0) + 1;
                 }
-                l29 = actual.class === 2 && actual.assignment === 2 && actual.submission === 1;
-            } catch (e) { l29 = false; }
-            record('L29', 'Existing Change Journal behavior remains intact (addStudentToClass journals class)', l29, '');
+                l43 = actual.class === 2 && actual.assignment === 2 && actual.submission === 1;
+            } catch (e) { l43 = false; }
+            record('L43', 'Existing Change Journal behavior remains intact (addStudentToClass journals class)', l43, '');
 
             /* Page-compatible fields check */
-            var l30 = true;
+            var l44 = true;
             try {
                 var asg = ED.getAssignment(asg1.id);
                 var sub = ED.getSubmission(sub.id);
-                l30 = asg && typeof asg.dueDate === 'number' && asg.dueDate === asg.dueAt &&
+                l44 = asg && typeof asg.dueDate === 'number' && asg.dueDate === asg.dueAt &&
                       sub && typeof sub.userId === 'string' && sub.userId === sub.studentId;
-            } catch (e) { l30 = false; }
-            record('L30', 'No regression in existing page-compatible fields', l30, '');
+            } catch (e) { l44 = false; }
+            record('L44', 'No regression in existing page-compatible fields', l44, '');
 
             ED.setActor(null);
         } catch (e) {

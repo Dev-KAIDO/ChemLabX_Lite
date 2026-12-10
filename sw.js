@@ -1,4 +1,4 @@
-const CACHE = 'chemlabx-v17';
+const CACHE = 'chemlabx-v18';
 const APP_SHELL = [
     './',
     './index.html',
