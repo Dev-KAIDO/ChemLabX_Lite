@@ -15,8 +15,8 @@
 - **`content-v1`** = the current versioned educational-content release. It does **NOT** imply a complete production curriculum, completeness for every edition, or expert certification of lesson/quiz content beyond what the content validator verifies (pack versioning, schema, locales, experiment↔reaction referential integrity).
 - **TASK-009** delivered **authorization hardening** (centralized fail-closed authorization, privileged-mutation protection, registration self-escalation closure, current-user hardening) — **NOT** production authentication/identity (no MFA, OAuth/SSO, protected password-reset, identity-provider integration, or complete session-security architecture; the §18.1 prototype auth posture remains).
 - **TASK-010** delivered the **Sync Foundation / on-device Change Journal Foundation** (ChangeRecord schema, per-entity versioning, idempotent append, cursor/replay/ack, tombstones, fail-closed validation, local persistence) — **NOT** a complete Sync Engine, Site Server, Cloud synchronization, network transport, conflict-resolution runtime, CRDT, or multi-organization synchronization (§13).
-- Regression baseline: `test/validate_{chemistry,content,authorization,changejournal}.py` all **PASS**; `test/verify.ps1` = **178 PASS / 0 FAIL** online (147/149 offline, 2 pre-existing test infra issues); **178 total checks** (A–J 111 + K 32 + L 30 = 178); 10/10 pages, 0 runtime errors, offline Service Worker v17 intact, TASK-011 K-suite + TASK-012.1 L-suite included.
-- **Roadmap status:** TASK-003 → TASK-011 **COMPLETE** · **TASK-012.1 Education Read Authorization & Regression Stabilization COMPLETE** · TASK-013 next.
+- Regression baseline: `test/validate_{chemistry,content,authorization,changejournal}.py` all **PASS**; `test/verify.ps1` = **189 PASS / 0 FAIL** online (189/189 offline preload); **189 total checks** (A–J 111 + K 32 + L 46 = 189); 10/10 pages, 0 runtime errors, offline Service Worker v18 intact, TASK-011 K-suite + TASK-012.1 L-suite + TASK-012.2 actor forgery tests included.
+- **Roadmap status:** TASK-003 → TASK-011 **COMPLETE** · **TASK-012.1 Education Read Authorization COMPLETE** · **TASK-012.2 Trusted Actor Identity & Fail-Closed Role Resolution COMPLETE** · TASK-013 next.
 
 ---
 
@@ -998,7 +998,7 @@ flowchart LR
 
 > **Task TASK-003 — "Foundation Layer: Ports, Schema-Versioned Storage, and Data Provenance"** (derived from §4, §12, §15, §21 of this document). *Do not start it in this task; implement as a follow-up.*
 
-**Status: DELIVERED.** The §28 foundation task was implemented as **TASK-003**, followed by **TASK-004 → TASK-010** (chemistry/laboratory/safety domains → result records → dataset validation & counts → versioned content → authorization hardening → Sync Foundation/Change Journal), **TASK-011** delivered the Education Domain Foundation, and **TASK-012.1** delivered Education Read Authorization & Regression Stabilization (authorization-scoped read API, cross-teacher isolation, enrollment validation, fail-closed content references, stabilized regression suite — 178 PASS / 0 FAIL online).
+**Status: DELIVERED.** The §28 foundation task was implemented as **TASK-003**, followed by **TASK-004 → TASK-010** (chemistry/laboratory/safety domains → result records → dataset validation & counts → versioned content → authorization hardening → Sync Foundation/Change Journal), **TASK-011** delivered the Education Domain Foundation, **TASK-012.1** delivered Education Read Authorization & Regression Stabilization (authorization-scoped read API, cross-teacher isolation, enrollment validation, fail-closed content references, stabilized regression suite — 178 PASS / 0 FAIL), and **TASK-012.2** delivered Trusted Actor Identity & Fail-Closed Role Resolution (actor forgery prevention, stored-role authority, fail-closed role resolution — 189 PASS / 0 FAIL online).
 
 **Goal:** keep the current prototype fully runnable while preparing the ground every later domain depends on.
 
@@ -1043,4 +1043,4 @@ This architecture treats every dangerous outcome as a **learning object**, not a
 - **Content references:** an assignment must reference at least one **loaded** lesson/experiment/quiz item, validated fail-closed against `content-v1`; assignment `type` is derived (`lab` | `lesson` | `quiz`), with `target` set from the first reference.
 - **Submissions:** require a published assignment, an active class, and an existing Student profile; `resultRef` must resolve to a stored result; resubmission creates a new record with `attempt + 1`.
 
-**Not delivered (by design, per §26 decisions):** production identity/SSO, organization multi-tenancy, roster/gradebook and analytics, Site Server, Cloud sync transport, and any UI. **TASK-012.1 delivered; TASK-013 next.**
+**Not delivered (by design, per §26 decisions):** production identity/SSO, organization multi-tenancy, roster/gradebook and analytics, Site Server, Cloud sync transport, and any UI. **TASK-012.1 & TASK-012.2 delivered; TASK-013 next.**
