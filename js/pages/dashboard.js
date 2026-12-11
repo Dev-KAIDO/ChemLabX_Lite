@@ -63,23 +63,17 @@
         return { ar: '✨ عبقري', en: '✨ Genius' };
     }
 
-    /* ---------- Assignment / submission helpers ---------- */
+    /* ---------- Assignment / submission helpers (Education Domain) ---------- */
     function alreadySubmitted(asgId, userId) {
-        return DB.submissions.list().some(function (s) { return s.assignmentId === asgId && s.studentId === userId; });
+        return ED.listSubmissions().some(function (s) { return s.assignmentId === asgId && s.studentId === userId; });
     }
     function submitAssignment(asgId, userId, result) {
         if (alreadySubmitted(asgId, userId)) return false;
-        var asg = DB.assignments.getById(asgId);
-        if (!asg) return false;
-        var id = DB.uid();
-        DB.submissions.upsert(id, {
-            id: id, assignmentId: asgId, classId: asg.classId,
-            studentId: userId, status: 'submitted', result: result || {}, submittedAt: Date.now()
-        });
-        return true;
+        var sub = ED.submitAssignment({ assignmentId: asgId, studentId: userId, result: result || {} });
+        return !!sub;
     }
     function submissionsForClass(classId) {
-        return DB.submissions.list().filter(function (s) { return s.classId === classId; });
+        return ED.submissionsForClass(classId);
     }
     function expTitle(id) {
         var e = experimentTitles[id];
@@ -99,6 +93,8 @@
         var root = document.getElementById('dashRoot');
         if (!root) return;
         window.CHLUI.initNav('dashboard');
+        /* Set actor for Education Domain */
+        if (window.Education) window.Education.setActor(user);
 
         var name = window.CHL.lang === 'en' && user.nameEn ? user.nameEn : user.name;
         var role = window.CHLAuth.roleLabel(user.role);
@@ -128,9 +124,9 @@
         var all = DB.users.list();
         var counts = { teacher: 0, student: 0, user: 0, admin: 0 };
         all.forEach(function (u) { counts[u.role] = (counts[u.role] || 0) + 1; });
-        var classList = DB.classes.list();
-        var asgList = DB.assignments.list();
-        var subList = DB.submissions.list();
+        var classList = ED.listClasses();
+        var asgList = ED.listAssignments();
+        var subList = ED.listSubmissions();
 
         var html = '';
         html += section(t('📊 نظرة عامة', '📊 Overview'),
@@ -163,11 +159,11 @@
     }
 
     function renderTeacher(user) {
-        var myClasses = DB.classes.list().filter(function (c) { return c.teacherId === user.id; });
+        var myClasses = ED.listClasses();
         var students = 0;
         myClasses.forEach(function (c) { students += (c.studentIds || []).length; });
-        var myAsgs = DB.assignments.list().filter(function (a) { return a.teacherId === user.id; });
-        var subs = DB.submissions.list().filter(function (s) { return myAsgs.some(function (a) { return a.id === s.assignmentId; }); });
+        var myAsgs = ED.listAssignments();
+        var subs = ED.listSubmissions().filter(function (s) { return myAsgs.some(function (a) { return a.id === s.assignmentId; }); });
 
         var html = '';
         html += section(t('📊 ملخصك', '📊 Your summary'),
@@ -184,8 +180,8 @@
             classHtml = '<div class="empty-state"><div class="icon">🏫</div><p>' + t('لا توجد فصول بعد. أنشئ أول فصل لك!', 'No classes yet. Create your first class!') + '</p></div>';
         } else {
             classHtml = '<div class="class-grid">' + myClasses.map(function (c) {
-                var clsAssignments = DB.assignments.list().filter(function (a) { return a.classId === c.id; });
-                var clsSubs = submissionsForClass(c.id);
+                var clsAssignments = ED.listAssignments().filter(function (a) { return a.classId === c.id; });
+                var clsSubs = ED.submissionsForClass(c.id);
                 var stCount = (c.studentIds || []).length;
                 return '<div class="class-card">' +
                     '<div class="class-card-head"><div class="class-card-title">' + esc(window.CHL.lang === 'en' && c.nameEn ? c.nameEn : c.name) + '</div>' +
@@ -205,9 +201,9 @@
         if (myAsgs.length > 0) {
             html += section(t('📝 الواجبات المنشورة', '📝 Published assignments'),
                 myAsgs.map(function (a) {
-                    var cls = DB.classes.getById(a.classId);
+                    var cls = ED.getClass(a.classId);
                     var ti = typeInfo(a.type);
-                    var subCount = DB.submissions.list().filter(function (s) { return s.assignmentId === a.id; }).length;
+                    var subCount = ED.listSubmissions().filter(function (s) { return s.assignmentId === a.id; }).length;
                     var stTotal = cls ? (cls.studentIds || []).length : 0;
                     return '<div class="assignment-card">' +
                         '<div class="assignment-icon">' + ti.icon + '</div>' +
@@ -223,11 +219,10 @@
     }
 
     function renderStudent(user) {
-        var classIds = user.classIds || [];
-        var myClasses = DB.classes.list().filter(function (c) { return classIds.indexOf(c.id) !== -1; });
+        var myClasses = ED.listClasses();
+        var myAssignments = ED.listAssignments();
         var pendingAsgs = [], doneAsgs = [];
-        DB.assignments.list().forEach(function (a) {
-            if (classIds.indexOf(a.classId) === -1) return;
+        myAssignments.forEach(function (a) {
             if (alreadySubmitted(a.id, user.id)) doneAsgs.push(a); else pendingAsgs.push(a);
         });
 
@@ -260,7 +255,7 @@
             var list = '';
             pendingAsgs.concat(doneAsgs).forEach(function (a) {
                 var ti = typeInfo(a.type);
-                var cls = DB.classes.getById(a.classId);
+                var cls = ED.getClass(a.classId);
                 var done = alreadySubmitted(a.id, user.id);
                 var href = a.type === 'lab' ? 'lab.html?exp=' + encodeURIComponent(a.target) + '&asg=' + a.id :
                     a.type === 'lesson' ? 'lessons.html?lesson=' + (a.target || 1) + '&asg=' + a.id : 'quiz.html?asg=' + a.id;
@@ -334,14 +329,20 @@
             var name = document.getElementById('clsName').value.trim();
             if (!name) { window.CHLUI.toast(t('أدخل اسم الفصل', 'Enter class name'), 'warning', '⚠️'); return; }
             var code = 'CH' + Math.floor(100 + Math.random() * 900);
-            DB.classes.upsert(DB.uid(), {
-                id: DB.uid(), name: name, nameEn: name, code: code,
-                teacherId: user.id, description: document.getElementById('clsDesc').value.trim(), descriptionEn: '',
-                studentIds: [], createdAt: Date.now()
-            });
-            window.CHLUI.closeModal('classModal');
-            window.CHLUI.toast(t('تم إنشاء الفصل! رمز الانضمام: ' + code, 'Class created! Join code: ' + code), 'success', '🏫');
-            render();
+            try {
+                ED.setActor(user);
+                var cls = ED.createClass({
+                    id: ED.actorId() ? ED.actorId() + '-class' : undefined, // will be generated by domain
+                    name: name, nameEn: name, code: code,
+                    teacherId: user.id, description: document.getElementById('clsDesc').value.trim(), descriptionEn: '',
+                    studentIds: [], courseIds: []
+                });
+                window.CHLUI.closeModal('classModal');
+                window.CHLUI.toast(t('تم إنشاء الفصل! رمز الانضمام: ' + cls.code, 'Class created! Join code: ' + cls.code), 'success', '🏫');
+                render();
+            } catch (e) {
+                window.CHLUI.toast(e.message || t('فشل إنشاء الفصل', 'Failed to create class'), 'danger', '⚠️');
+            }
         });
 
         /* Join class */
@@ -353,15 +354,17 @@
             var cls = DB.classes.list().filter(function (c) { return (c.code || '').toUpperCase() === code; })[0];
             if (!cls) { window.CHLUI.toast(t('رمز الفصل غير صحيح', 'Invalid class code'), 'danger', '⚠️'); return; }
             if ((user.classIds || []).indexOf(cls.id) !== -1) { window.CHLUI.toast(t('أنت عضو في هذا الفصل', 'Already in this class'), 'warning', 'ℹ️'); return; }
-            if ((cls.studentIds || []).indexOf(user.id) === -1) {
-                cls.studentIds = (cls.studentIds || []).concat([user.id]);
-                DB.classes.upsert(cls.id, cls);
+            try {
+                ED.setActor(user);
+                ED.addStudentToClass(cls.id, user.id);
+                user.classIds = (user.classIds || []).concat([cls.id]);
+                DB.users.upsert(user.id, user);
+                window.CHLUI.closeModal('joinModal');
+                window.CHLUI.toast(t('تم الانضمام للفصل!', 'Joined the class!'), 'success', '🎉');
+                render();
+            } catch (e) {
+                window.CHLUI.toast(e.message || t('فشل الانضمام للفصل', 'Failed to join class'), 'danger', '⚠️');
             }
-            user.classIds = (user.classIds || []).concat([cls.id]);
-            DB.users.upsert(user.id, user);
-            window.CHLUI.closeModal('joinModal');
-            window.CHLUI.toast(t('تم الانضمام للفصل!', 'Joined the class!'), 'success', '🎉');
-            render();
         });
 
         /* Add student */
@@ -390,15 +393,17 @@
                 window.CHLUI.toast(t('تم إنشاء حساب الطالب: ' + email, 'Created student account: ' + email), 'success', '🎓');
             }
             if (student.role !== 'student' && student.role !== 'user') { window.CHLUI.toast(t('المستخدم ليس طالباً', 'User is not a student'), 'warning', '⚠️'); return; }
-            if ((cls.studentIds || []).indexOf(student.id) === -1) {
-                cls.studentIds = (cls.studentIds || []).concat([student.id]);
-                DB.classes.upsert(cls.id, cls);
+            try {
+                ED.setActor(user);
+                ED.addStudentToClass(cls.id, student.id);
+                student.classIds = (student.classIds || []).concat([cls.id]);
+                DB.users.upsert(student.id, student);
+                window.CHLUI.closeModal('addStudentModal');
+                window.CHLUI.toast(t('تمت إضافة الطالب للفصل!', 'Student added to class!'), 'success', '✅');
+                render();
+            } catch (e) {
+                window.CHLUI.toast(e.message || t('فشل إضافة الطالب', 'Failed to add student'), 'danger', '⚠️');
             }
-            student.classIds = (student.classIds || []).concat([cls.id]);
-            DB.users.upsert(student.id, student);
-            window.CHLUI.closeModal('addStudentModal');
-            window.CHLUI.toast(t('تمت إضافة الطالب للفصل!', 'Student added to class!'), 'success', '✅');
-            render();
         });
 
         /* Remove student chip */
@@ -406,17 +411,19 @@
             var btn = e.target.closest('[data-act="remove-student"]');
             if (!btn) return;
             var clsId = btn.dataset.class, stdId = btn.dataset.student;
-            var cls = DB.classes.getById(clsId);
-            if (!cls) return;
-            cls.studentIds = (cls.studentIds || []).filter(function (s) { return s !== stdId; });
-            DB.classes.upsert(clsId, cls);
-            var st = DB.users.getById(stdId);
-            if (st) {
-                st.classIds = (st.classIds || []).filter(function (c) { return c !== clsId; });
-                DB.users.upsert(stdId, st);
+            try {
+                ED.setActor(user);
+                ED.removeStudentFromClass(clsId, stdId);
+                var st = DB.users.getById(stdId);
+                if (st) {
+                    st.classIds = (st.classIds || []).filter(function (c) { return c !== clsId; });
+                    DB.users.upsert(stdId, st);
+                }
+                window.CHLUI.toast(t('تمت إزالة الطالب', 'Student removed'), 'info', 'ℹ️');
+                render();
+            } catch (e) {
+                window.CHLUI.toast(e.message || t('فشل إزالة الطالب', 'Failed to remove student'), 'danger', '⚠️');
             }
-            window.CHLUI.toast(t('تمت إزالة الطالب', 'Student removed'), 'info', 'ℹ️');
-            render();
         });
 
         /* Manage class (expand) */
@@ -461,15 +468,24 @@
             var type = document.getElementById('asgType').value;
             var target = document.getElementById('asgTarget').value;
             var due = document.getElementById('asgDue').value;
-            DB.assignments.upsert(DB.uid(), {
-                id: DB.uid(), classId: createClassId, teacherId: user.id,
-                title: title, titleEn: title, type: type, target: target,
-                description: document.getElementById('asgDesc').value.trim(), descriptionEn: '',
-                dueDate: due ? new Date(due).getTime() : null, createdAt: Date.now()
-            });
-            window.CHLUI.closeModal('assignmentModal');
-            window.CHLUI.toast(t('تم نشر الواجب!', 'Assignment published!'), 'success', '📝');
-            render();
+            try {
+                ED.setActor(user);
+                var asg = ED.createAssignment({
+                    id: undefined, // will be generated
+                    classId: createClassId,
+                    title: title, titleEn: title,
+                    type: type, target: target,
+                    description: document.getElementById('asgDesc').value.trim(), descriptionEn: '',
+                    dueAt: due ? new Date(due).getTime() : null,
+                    availableFrom: Date.now()
+                });
+                ED.publishAssignment(asg.id);
+                window.CHLUI.closeModal('assignmentModal');
+                window.CHLUI.toast(t('تم نشر الواجب!', 'Assignment published!'), 'success', '📝');
+                render();
+            } catch (e) {
+                window.CHLUI.toast(e.message || t('فشل إنشاء الواجب', 'Failed to create assignment'), 'danger', '⚠️');
+            }
         });
 
         /* Submit assignment */

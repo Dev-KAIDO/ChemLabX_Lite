@@ -77,14 +77,14 @@
 
     /* ---------- Classes panel ---------- */
     function renderClasses() {
-        var classes = window.CHLDB.classes.list();
+        var classes = ED.listClasses();
         var html = '<div class="dash-section"><div class="dash-section-head"><div class="dash-section-title">' + window.t('\uD83C\uDFEB \u0627\u0644\u0641\u0635\u0648\u0644 (' + classes.length + ')', '\uD83C\uDFEB Classes (' + classes.length + ')') + '</div></div>';
-        if (classes.length === 0) { html += '<div class="admin-empty">' + window.t('\u0644\u0627 \u062A\u0648\u062C\u062F \u0641\u0635\u0648\u0644', 'No classes') + '</div></div>'; return html; }
+        if (classes.length === 0) { html += '<div class="admin-empty">' + window.t('\u0644\u0627 \u064A\u0648\u062C\u062F \u0641\u0635\u0648\u0644', 'No classes') + '</div></div>'; return html; }
         classes.forEach(function (c) {
             var teacher = window.CHLDB.users.getById(c.teacherId);
             var tname = teacher ? nameOf(teacher) : '\u2014';
             var stCount = (c.studentIds || []).length;
-            var asgCount = window.CHLDB.assignments.list().filter(function (a) { return a.classId === c.id; }).length;
+            var asgCount = ED.listAssignments().filter(function (a) { return a.classId === c.id; }).length;
             html += '<div class="class-card">' +
                 '<div class="class-card-head"><div class="class-card-title">' + esc(window.CHL.lang === 'en' && c.nameEn ? c.nameEn : c.name) + '</div><span class="class-card-code">' + esc(c.code) + '</span></div>' +
                 '<div class="class-card-meta"><span>\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67 ' + esc(tname) + '</span><span>\uD83C\uDF93 ' + stCount + ' ' + window.t('\u0637\u0627\u0644\u0628', 'students') + '</span><span>\uD83D\uDCDD ' + asgCount + ' ' + window.t('\u0648\u0627\u062C\u0628', 'assignments') + '</span></div>' +
@@ -96,12 +96,12 @@
 
     /* ---------- Assignments panel ---------- */
     function renderAssignments() {
-        var asgs = window.CHLDB.assignments.list().slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
-        var subs = window.CHLDB.submissions.list();
+        var asgs = ED.listAssignments().slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+        var subs = ED.listSubmissions();
         var html = '<div class="dash-section"><div class="dash-section-head"><div class="dash-section-title">' + window.t('\uD83D\uDCDD \u0627\u0644\u0648\u0627\u062C\u0628\u0627\u062A \u0648\u0627\u0644\u062A\u0633\u0644\u064A\u0645\u0627\u062A', '\uD83D\uDCDD Assignments & Submissions') + '</div></div>';
         if (asgs.length === 0) { html += '<div class="admin-empty">' + window.t('\u0644\u0627 \u062A\u0648\u062C\u062F \u0648\u0627\u062C\u0628\u0627\u062A', 'No assignments yet') + '</div></div>'; return html; }
         asgs.forEach(function (a) {
-            var cls = window.CHLDB.classes.getById(a.classId);
+            var cls = ED.getClass(a.classId);
             var teacher = window.CHLDB.users.getById(a.teacherId);
             var ti = typeInfo(a.type);
             var aSubs = subs.filter(function (s) { return s.assignmentId === a.id; });
@@ -141,6 +141,9 @@
         var A = window.CHL && window.CHL.authorization;
         var allowed = !!user && (A ? A.requirePermission(user, 'users.roles.assign') : user.role === 'admin');
         if (!allowed) { root.innerHTML = '<div class="empty-state"><p>' + window.t('\u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629 \u0644\u0644\u0645\u0633\u0624\u0648\u0644\u064A\u0646 \u0641\u0642\u0637.', 'This page is for admins only.') + '</p></div>'; return; }
+
+        /* Set actor for Education Domain */
+        if (window.Education) window.Education.setActor(user);
 
         var html = '<h1 style="font-size:24px;color:var(--text-primary);">\uD83D\uDD27 ' + window.t('\u0644\u0648\u062D\u0629 \u0627\u0644\u0625\u062F\u0627\u0631\u0629', 'Admin Console') + '</h1>';
         html += renderTabs(root, active);
