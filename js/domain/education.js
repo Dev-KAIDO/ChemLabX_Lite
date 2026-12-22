@@ -684,6 +684,28 @@
         return classById(id);
     }
 
+    /* Student self-join by code: lookup + enroll without exposing class list */
+    function joinClassByCode(code, studentId) {
+        var role = requireRole(['admin', 'student']);
+        requireDB();
+        var normalizedCode = text(code).toUpperCase();
+        if (!normalizedCode) fail('join code required');
+        var cls = DB.classes.list().filter(function (c) { return (c.code || '').toUpperCase() === normalizedCode; })[0];
+        if (!cls) fail('invalid class code');
+        if (cls.status !== 'active') fail('class is not active');
+        var studentRole = resolveRole();
+        if (isStudentRole(studentRole) && actorId() !== studentId) fail('a student only joins for themselves');
+        if (!profileById('students', studentId)) fail('student profile "' + studentId + '" does not exist');
+        var list = cls.studentIds || [];
+        if (list.indexOf(studentId) !== -1) fail('already enrolled');
+        var updated = bump(cls);
+        updated.studentIds = list.concat([studentId]);
+        DB.classes.upsert(cls.id, updated);
+        journal('class', cls.id, actorId());
+        syncStudentClassIds([studentId], cls.id, true);
+        return classById(cls.id);
+    }
+
     function archiveClass(id) {
         var role = requireRole(['admin', 'teacher']);
         requireDB();
@@ -1003,6 +1025,7 @@
         updateClass: updateClass,
         addStudentToClass: addStudentToClass,
         removeStudentFromClass: removeStudentFromClass,
+        joinClassByCode: joinClassByCode,
         archiveClass: archiveClass,
         createAssignment: createAssignment,
         getAssignment: getAssignment,

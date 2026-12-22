@@ -163,7 +163,11 @@
         var students = 0;
         myClasses.forEach(function (c) { students += (c.studentIds || []).length; });
         var myAsgs = ED.listAssignments();
-        var subs = ED.listSubmissions().filter(function (s) { return myAsgs.some(function (a) { return a.id === s.assignmentId; }); });
+        var allSubs = ED.listSubmissions().filter(function (s) { return myAsgs.some(function (a) { return a.id === s.assignmentId; }); });
+        var pendingSubs = allSubs.filter(function (s) { return s.status === 'submitted'; });
+        var returnedSubs = allSubs.filter(function (s) { return s.status === 'returned'; });
+        var draftAsgs = myAsgs.filter(function (a) { return a.status === 'draft'; });
+        var publishedAsgs = myAsgs.filter(function (a) { return a.status === 'published'; });
 
         var html = '';
         html += section(t('📊 ملخصك', '📊 Your summary'),
@@ -171,7 +175,9 @@
             statTile('🏫', myClasses.length, t('فصولك', 'Your classes'), 'blue') +
             statTile('🎓', students, t('الطلاب', 'Students'), 'green') +
             statTile('📝', myAsgs.length, t('الواجبات', 'Assignments'), 'purple') +
-            statTile('✅', subs.length, t('تسليمات', 'Submissions'), 'orange') +
+            statTile('⏳', pendingSubs.length, t('بانتظار المراجعة', 'Pending review'), 'orange') +
+            statTile('✅', returnedSubs.length, t('تمت المراجعة', 'Reviewed'), 'green') +
+            statTile('📋', draftAsgs.length, t('مسودات', 'Drafts'), 'gray') +
             '</div>');
 
         /* Classes */
@@ -197,10 +203,30 @@
         }
         html += section(t('🏫 فصولي', '🏫 My classes') + ' <button class="btn btn-sm btn-primary" id="btnNewClass">+ ' + t('فصل جديد', 'New class') + '</button>', classHtml);
 
-        /* Assignments & submissions */
-        if (myAsgs.length > 0) {
+        /* Assignments - Drafts */
+        if (draftAsgs.length > 0) {
+            html += section(t('📋 مسودات الواجبات', '📋 Draft assignments'),
+                draftAsgs.map(function (a) {
+                    var cls = ED.getClass(a.classId);
+                    var ti = typeInfo(a.type);
+                    return '<div class="assignment-card draft">' +
+                        '<div class="assignment-icon">' + ti.icon + '</div>' +
+                        '<div class="assignment-main"><div class="assignment-title">' + esc(window.CHL.lang === 'en' && a.titleEn ? a.titleEn : a.title) + '</div>' +
+                        '<div class="assignment-meta"><span class="tag ' + ti.cls + '">' + (window.CHL.lang === 'en' ? ti.en : ti.ar) + '</span>' +
+                        '<span>🏫 ' + esc(cls ? (window.CHL.lang === 'en' && cls.nameEn ? cls.nameEn : cls.name) : '—') + '</span>' +
+                        '<span class="tag tag-gray">' + t('مسودة', 'Draft') + '</span></div></div>' +
+                        '<div class="assignment-actions">' +
+                        '<button class="btn btn-sm btn-primary" data-act="publish-asg" data-id="' + a.id + '">' + t('نشر', 'Publish') + '</button>' +
+                        '<button class="btn btn-sm" data-act="edit-asg" data-id="' + a.id + '">' + t('تعديل', 'Edit') + '</button>' +
+                        '<button class="btn btn-sm btn-danger" data-act="archive-asg" data-id="' + a.id + '">' + t('أرشفة', 'Archive') + '</button>' +
+                        '</div></div>';
+                }).join(''));
+        }
+
+        /* Assignments - Published */
+        if (publishedAsgs.length > 0) {
             html += section(t('📝 الواجبات المنشورة', '📝 Published assignments'),
-                myAsgs.map(function (a) {
+                publishedAsgs.map(function (a) {
                     var cls = ED.getClass(a.classId);
                     var ti = typeInfo(a.type);
                     var subCount = ED.listSubmissions().filter(function (s) { return s.assignmentId === a.id; }).length;
@@ -211,8 +237,24 @@
                         '<div class="assignment-meta"><span class="tag ' + ti.cls + '">' + (window.CHL.lang === 'en' ? ti.en : ti.ar) + '</span>' +
                         '<span>🏫 ' + esc(cls ? (window.CHL.lang === 'en' && cls.nameEn ? cls.nameEn : cls.name) : '—') + '</span>' +
                         '<span>⏰ ' + fmtDate(a.dueDate) + '</span></div></div>' +
-                        '<div class="assignment-actions"><span class="tag tag-green">' + subCount + '/' + stTotal + ' ' + t('سلموا', 'submitted') + '</span></div></div>';
+                        '<div class="assignment-actions"><span class="tag tag-green">' + subCount + '/' + stTotal + ' ' + t('سلموا', 'submitted') + '</span>' +
+                        '<button class="btn btn-sm btn-purple" data-act="review-asg" data-id="' + a.id + '">' + t('مراجعة', 'Review') + '</button>' +
+                        '<button class="btn btn-sm" data-act="archive-asg" data-id="' + a.id + '">' + t('أرشفة', 'Archive') + '</button>' +
+                        '</div></div>';
                 }).join(''));
+        }
+
+        /* Submission Review Section */
+        if (pendingSubs.length > 0 || returnedSubs.length > 0) {
+            html += section(t('📋 مراجعة التسليمات', '📋 Submission Review'),
+                '<div class="review-filters">' +
+                '<select id="reviewClassFilter"><option value="">' + t('كل الفصول', 'All classes') + '</option>' +
+                myClasses.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(window.CHL.lang === 'en' && c.nameEn ? c.nameEn : c.name) + '</option>'; }).join('') +
+                '</select>' +
+                '<select id="reviewAsgFilter"><option value="">' + t('كل الواجبات', 'All assignments') + '</option></select>' +
+                '<select id="reviewStatusFilter"><option value="">' + t('كل الحالات', 'All statuses') + '</option><option value="submitted">' + t('مسلمة', 'Submitted') + '</option><option value="returned">' + t('مُعادة', 'Returned') + '</option></select>' +
+                '</div>' +
+                '<div id="reviewSubmissionsList"></div>');
         }
 
         return html;
@@ -332,7 +374,6 @@
             try {
                 ED.setActor(user);
                 var cls = ED.createClass({
-                    id: ED.actorId() ? ED.actorId() + '-class' : undefined, // will be generated by domain
                     name: name, nameEn: name, code: code,
                     teacherId: user.id, description: document.getElementById('clsDesc').value.trim(), descriptionEn: '',
                     studentIds: [], courseIds: []
@@ -351,19 +392,19 @@
         var saveJoin = document.getElementById('saveJoin');
         if (saveJoin) saveJoin.addEventListener('click', function () {
             var code = document.getElementById('joinCode').value.trim().toUpperCase();
-            var cls = DB.classes.list().filter(function (c) { return (c.code || '').toUpperCase() === code; })[0];
-            if (!cls) { window.CHLUI.toast(t('رمز الفصل غير صحيح', 'Invalid class code'), 'danger', '⚠️'); return; }
-            if ((user.classIds || []).indexOf(cls.id) !== -1) { window.CHLUI.toast(t('أنت عضو في هذا الفصل', 'Already in this class'), 'warning', 'ℹ️'); return; }
+            if (!code) { window.CHLUI.toast(t('أدخل رمز الفصل', 'Enter class code'), 'warning', '⚠️'); return; }
             try {
                 ED.setActor(user);
-                ED.addStudentToClass(cls.id, user.id);
+                var cls = ED.joinClassByCode(code, user.id);
                 user.classIds = (user.classIds || []).concat([cls.id]);
                 DB.users.upsert(user.id, user);
                 window.CHLUI.closeModal('joinModal');
-                window.CHLUI.toast(t('تم الانضمام للفصل!', 'Joined the class!'), 'success', '🎉');
+                window.CHLUI.toast(t('تم الانضمام للفصل! رمز الفصل: ' + cls.code, 'Joined the class! Code: ' + cls.code), 'success', '🎉');
                 render();
             } catch (e) {
-                window.CHLUI.toast(e.message || t('فشل الانضمام للفصل', 'Failed to join class'), 'danger', '⚠️');
+                var msg = e.message || t('فشل الانضمام للفصل', 'Failed to join class');
+                if (msg.indexOf('already enrolled') !== -1) msg = t('أنت عضو في هذا الفصل بالفعل', 'Already in this class');
+                window.CHLUI.toast(msg, 'danger', '⚠️');
             }
         });
 
@@ -393,6 +434,17 @@
                 window.CHLUI.toast(t('تم إنشاء حساب الطالب: ' + email, 'Created student account: ' + email), 'success', '🎓');
             }
             if (student.role !== 'student' && student.role !== 'user') { window.CHLUI.toast(t('المستخدم ليس طالباً', 'User is not a student'), 'warning', '⚠️'); return; }
+            
+            /* Ensure student profile exists */
+            try {
+                if (window.Education && !window.Education.getStudent(student.id)) {
+                    window.Education.createStudent({ userId: student.id });
+                }
+            } catch (e) {
+                window.CHLUI.toast(t('فشل إنشاء ملف الطالب: ', 'Failed to create student profile: ') + e.message, 'danger', '⚠️');
+                return;
+            }
+            
             try {
                 ED.setActor(user);
                 ED.addStudentToClass(cls.id, student.id);
@@ -430,7 +482,8 @@
         root.addEventListener('click', function (e) {
             var btn = e.target.closest('[data-act="manage-class"]');
             if (!btn) return;
-            var cls = DB.classes.getById(btn.dataset.id);
+            var clsId = btn.dataset.id;
+            var cls = ED.getClass(clsId);
             if (!cls) return;
             var existing = root.querySelector('.class-detail[data-class="' + cls.id + '"]');
             if (existing) { existing.remove(); return; }
@@ -468,6 +521,7 @@
             var type = document.getElementById('asgType').value;
             var target = document.getElementById('asgTarget').value;
             var due = document.getElementById('asgDue').value;
+            var publishNow = document.getElementById('asgPublishNow') && document.getElementById('asgPublishNow').checked;
             try {
                 ED.setActor(user);
                 var asg = ED.createAssignment({
@@ -479,12 +533,49 @@
                     dueAt: due ? new Date(due).getTime() : null,
                     availableFrom: Date.now()
                 });
-                ED.publishAssignment(asg.id);
+                if (publishNow) {
+                    ED.publishAssignment(asg.id);
+                    window.CHLUI.toast(t('تم إنشاء ونشر الواجب!', 'Assignment created and published!'), 'success', '📝');
+                } else {
+                    window.CHLUI.toast(t('تم إنشاء الواجب كمسودة!', 'Assignment created as draft!'), 'success', '📋');
+                }
                 window.CHLUI.closeModal('assignmentModal');
-                window.CHLUI.toast(t('تم نشر الواجب!', 'Assignment published!'), 'success', '📝');
                 render();
             } catch (e) {
                 window.CHLUI.toast(e.message || t('فشل إنشاء الواجب', 'Failed to create assignment'), 'danger', '⚠️');
+            }
+        });
+
+        /* Assignment actions: publish, edit, archive, review */
+        root.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-act="publish-asg"], [data-act="edit-asg"], [data-act="archive-asg"], [data-act="review-asg"]');
+            if (!btn) return;
+            var asgId = btn.dataset.id;
+            var act = btn.dataset.act;
+            try {
+                ED.setActor(user);
+                if (act === 'publish-asg') {
+                    ED.publishAssignment(asgId);
+                    window.CHLUI.toast(t('تم نشر الواجب!', 'Assignment published!'), 'success', '📝');
+                    render();
+                } else if (act === 'archive-asg') {
+                    ED.archiveAssignment(asgId);
+                    window.CHLUI.toast(t('تم أرشفة الواجب', 'Assignment archived'), 'info', '📦');
+                    render();
+                } else if (act === 'review-asg') {
+                    /* Filter to show only this assignment's submissions */
+                    var classFilter = document.getElementById('reviewClassFilter');
+                    var asgFilter = document.getElementById('reviewAsgFilter');
+                    var statusFilter = document.getElementById('reviewStatusFilter');
+                    if (classFilter) classFilter.value = '';
+                    if (asgFilter) asgFilter.value = asgId;
+                    if (statusFilter) statusFilter.value = '';
+                    renderReviewSubmissions();
+                } else if (act === 'edit-asg') {
+                    window.CHLUI.toast(t('تعديل الواجب غير متاح في هذه النسخة', 'Assignment editing not available in this version'), 'warning', '⚠️');
+                }
+            } catch (ex) {
+                window.CHLUI.toast(ex.message || t('فشل العملية', 'Operation failed'), 'danger', '⚠️');
             }
         });
 
@@ -516,9 +607,136 @@
             });
         });
 
+        /* Review submissions: filter handlers */
+        var reviewClassFilter = document.getElementById('reviewClassFilter');
+        var reviewAsgFilter = document.getElementById('reviewAsgFilter');
+        var reviewStatusFilter = document.getElementById('reviewStatusFilter');
+        if (reviewClassFilter) reviewClassFilter.addEventListener('change', renderReviewSubmissions);
+        if (reviewAsgFilter) reviewAsgFilter.addEventListener('change', renderReviewSubmissions);
+        if (reviewStatusFilter) reviewStatusFilter.addEventListener('change', renderReviewSubmissions);
+
         /* Assignment type -> target options */
         var asgType = document.getElementById('asgType');
         if (asgType) asgType.addEventListener('change', fillAsgTarget);
+    }
+
+    /* ---- Submission Review Rendering ---- */
+    function renderReviewSubmissions() {
+        var user = Auth.currentUser();
+        if (!user || user.role !== 'teacher') return;
+
+        var classFilter = document.getElementById('reviewClassFilter');
+        var asgFilter = document.getElementById('reviewAsgFilter');
+        var statusFilter = document.getElementById('reviewStatusFilter');
+        var listEl = document.getElementById('reviewSubmissionsList');
+        if (!listEl) return;
+
+        var classId = classFilter ? classFilter.value : '';
+        var asgId = asgFilter ? asgFilter.value : '';
+        var status = statusFilter ? statusFilter.value : '';
+
+        /* Get teacher's classes */
+        var myClasses = ED.listClasses();
+        var myClassIds = myClasses.map(function (c) { return c.id; });
+
+        /* Get submissions for teacher's classes */
+        var allSubs = [];
+        myClassIds.forEach(function (cid) {
+            try {
+                var subs = ED.submissionsForClass(cid);
+                allSubs = allSubs.concat(subs);
+            } catch (e) {
+                /* Class might not be accessible */
+            }
+        });
+
+        /* Apply filters */
+        var filtered = allSubs.filter(function (s) {
+            if (classId && s.classId !== classId) return false;
+            if (asgId && s.assignmentId !== asgId) return false;
+            if (status && s.status !== status) return false;
+            return true;
+        });
+
+        /* Populate assignment filter based on selected class */
+        if (asgFilter && classId) {
+            var classAsgs = ED.listAssignments().filter(function (a) { return a.classId === classId; });
+            asgFilter.innerHTML = '<option value="">' + t('كل الواجبات', 'All assignments') + '</option>' +
+                classAsgs.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(window.CHL.lang === 'en' && a.titleEn ? a.titleEn : a.title) + '</option>'; }).join('');
+        } else if (asgFilter) {
+            var myAsgs = ED.listAssignments();
+            asgFilter.innerHTML = '<option value="">' + t('كل الواجبات', 'All assignments') + '</option>' +
+                myAsgs.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(window.CHL.lang === 'en' && a.titleEn ? a.titleEn : a.title) + '</option>'; }).join('');
+        }
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>' + t('لا توجد تسليمات مطابقة للتصفية', 'No submissions match the filters') + '</p></div>';
+            return;
+        }
+
+        var html = '<div class="submission-review-list">';
+        filtered.forEach(function (sub) {
+            var asg = ED.getAssignment(sub.assignmentId);
+            var cls = ED.getClass(sub.classId);
+            var student = DB.users.getById(sub.studentId);
+            var ti = asg ? typeInfo(asg.type) : { icon: '📝', ar: 'واجب', en: 'Assignment', cls: 'tag-blue' };
+            var statusBadge = sub.status === 'returned' ? '<span class="tag tag-green">' + t('مُعاد', 'Returned') + '</span>' : '<span class="tag tag-orange">' + t('مسلم', 'Submitted') + '</span>';
+            var feedbackHtml = sub.feedback ? '<div class="feedback-display">' + esc(sub.feedback) + '</div>' : '';
+            var studentName = student ? (window.CHL.lang === 'en' && student.nameEn ? student.nameEn : student.name) : '—';
+            var clsName = cls ? (window.CHL.lang === 'en' && cls.nameEn ? cls.nameEn : cls.name) : '—';
+            var asgTitle = asg ? (window.CHL.lang === 'en' && asg.titleEn ? asg.titleEn : asg.title) : '—';
+
+            html += '<div class="submission-review-card" data-submission-id="' + esc(sub.id) + '">' +
+                '<div class="review-card-header">' +
+                '<div class="review-student"><span class="icon">🎓</span><span class="name">' + esc(studentName) + '</span></div>' +
+                '<div class="review-meta"><span>🏫 ' + esc(clsName) + '</span><span class="tag ' + ti.cls + '">' + (window.CHL.lang === 'en' ? ti.en : ti.ar) + '</span></div>' +
+                '</div>' +
+                '<div class="review-assignment"><span class="icon">' + ti.icon + '</span><span class="title">' + esc(asgTitle) + '</span></div>' +
+                '<div class="review-dates"><span>📅 ' + t('تاريخ التسليم', 'Submitted') + ': ' + fmtDate(sub.submittedAt) + '</span>' +
+                (sub.returnedAt ? '<span>📤 ' + t('تاريخ المراجعة', 'Reviewed') + ': ' + fmtDate(sub.returnedAt) + '</span>' : '') + '</div>' +
+                '<div class="review-status">' + statusBadge + '</div>' +
+                '<div class="review-result">' +
+                (sub.result && sub.result.score !== undefined ? '<div class="score">' + t('النتيجة', 'Score') + ': ' + esc(sub.result.score) + '/' + esc(sub.result.total || 10) + '</div>' : '') +
+                (sub.result && sub.result.lesson ? '<div class="lesson">' + t('الدرس', 'Lesson') + ': ' + esc(sub.result.lesson) + '</div>' : '') +
+                (sub.result && sub.result.experiment ? '<div class="experiment">' + t('التجربة', 'Experiment') + ': ' + esc(expTitle(sub.result.experiment)) + '</div>' : '') +
+                '</div>' +
+                feedbackHtml +
+                '<div class="review-actions">' +
+                (sub.status === 'submitted' ?
+                    '<textarea class="feedback-input" placeholder="' + t('اكتب ملاحظاتك هنا...', 'Enter your feedback...') + '" rows="3"></textarea>' +
+                    '<button class="btn btn-sm btn-primary return-submission" data-id="' + esc(sub.id) + '">' + t('إعادة للطالب', 'Return to Student') + '</button>' :
+                    '<span class="tag tag-info">' + t('تمت المراجعة', 'Already reviewed') + '</span>') +
+                '</div>' +
+                '</div>';
+        });
+        html += '</div>';
+        listEl.innerHTML = html;
+
+        /* Bind return buttons */
+        listEl.querySelectorAll('.return-submission').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var subId = btn.dataset.id;
+                var card = btn.closest('.submission-review-card');
+                var feedbackInput = card.querySelector('.feedback-input');
+                var feedback = feedbackInput ? feedbackInput.value.trim() : '';
+                if (!feedback) {
+                    window.CHLUI.toast(t('يرجى إدخال ملاحظات قبل إعادة التسليم', 'Please enter feedback before returning'), 'warning', '⚠️');
+                    return;
+                }
+                btn.disabled = true;
+                btn.textContent = t('جاري الإرسال...', 'Sending...');
+                try {
+                    ED.setActor(user);
+                    ED.returnSubmission(subId, feedback);
+                    window.CHLUI.toast(t('تمت إعادة التسليم بنجاح!', 'Submission returned successfully!'), 'success', '✅');
+                    renderReviewSubmissions();
+                } catch (e) {
+                    btn.disabled = false;
+                    btn.textContent = t('إعادة للطالب', 'Return to Student');
+                    window.CHLUI.toast(e.message || t('فشل إعادة التسليم', 'Failed to return submission'), 'danger', '⚠️');
+                }
+            });
+        });
     }
 
     function fillAsgTarget() {

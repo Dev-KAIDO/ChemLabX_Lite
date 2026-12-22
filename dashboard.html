@@ -88,7 +88,11 @@
                     <label class="form-label" for="asgDue" data-ar="الاستحقاق (اختياري)" data-en="Due date (optional)">الاستحقاق (اختياري)</label>
                     <input type="datetime-local" class="form-input" id="asgDue" style="direction:ltr;">
                 </div>
-                <button type="button" class="btn btn-primary" id="saveAssignment" data-ar="✅ نشر الواجب" data-en="✅ Publish assignment">✅ نشر الواجب</button>
+                <div class="form-field" style="display:flex;align-items:center;gap:8px;">
+                    <input type="checkbox" id="asgPublishNow" checked>
+                    <label for="asgPublishNow" data-ar="نشر الواجب فوراً (إلغاء = حفظ كمسودة)" data-en="Publish immediately (unchecked = save as draft)">نشر الواجب فوراً (إلغاء = حفظ كمسودة)</label>
+                </div>
+                <button type="button" class="btn btn-primary" id="saveAssignment" data-ar="✅ حفظ الواجب" data-en="✅ Save assignment">✅ حفظ الواجب</button>
             </div>
         </div>
     </div>

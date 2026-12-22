@@ -226,8 +226,32 @@
             if (!isValidRole(role)) return null;
             var u = DB.users.getById(id);
             if (!u) return null;
+            var oldRole = u.role;
             DB.users.upsert(id, Object.assign({}, u, { role: role }));
-            return DB.users.getById(id);
+            var updated = DB.users.getById(id);
+            
+            /* Profile provisioning: create Teacher/Student profiles when role changes */
+            try {
+                if (window.Education) {
+                    if (role === 'teacher' && oldRole !== 'teacher') {
+                        /* Create teacher profile if it doesn't exist */
+                        if (!window.Education.getTeacher(id)) {
+                            window.Education.createTeacher({ userId: id });
+                        }
+                    } else if (role === 'student' && oldRole !== 'student') {
+                        /* Create student profile if it doesn't exist */
+                        if (!window.Education.getStudent(id)) {
+                            window.Education.createStudent({ userId: id });
+                        }
+                    }
+                }
+            } catch (e) {
+                /* Profile provisioning failure is logged but doesn't roll back the role change.
+                   The UI will show the error on next render. */
+                console.warn('Profile provisioning failed for user ' + id + ': ' + e.message);
+            }
+            
+            return updated;
         },
 
         guest: function () {
