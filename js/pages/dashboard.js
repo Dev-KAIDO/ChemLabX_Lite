@@ -292,30 +292,46 @@
         }
         html += section(t('🏫 فصولي', '🏫 My classes'), classHtml);
 
-        /* Assignments */
-        if (pendingAsgs.length > 0 || doneAsgs.length > 0) {
-            var list = '';
-            pendingAsgs.concat(doneAsgs).forEach(function (a) {
-                var ti = typeInfo(a.type);
-                var cls = ED.getClass(a.classId);
-                var done = alreadySubmitted(a.id, user.id);
-                var href = a.type === 'lab' ? 'lab.html?exp=' + encodeURIComponent(a.target) + '&asg=' + a.id :
-                    a.type === 'lesson' ? 'lessons.html?lesson=' + (a.target || 1) + '&asg=' + a.id : 'quiz.html?asg=' + a.id;
-                var dueOver = a.dueDate && a.dueDate < Date.now() && !done;
-                list += '<div class="assignment-card' + (done ? ' done' : '') + '">' +
-                    '<div class="assignment-icon">' + ti.icon + '</div>' +
-                    '<div class="assignment-main"><div class="assignment-title">' + esc(window.CHL.lang === 'en' && a.titleEn ? a.titleEn : a.title) + '</div>' +
-                    '<div class="assignment-meta"><span class="tag ' + ti.cls + '">' + (window.CHL.lang === 'en' ? ti.en : ti.ar) + '</span>' +
-                    '<span>🏫 ' + esc(cls ? (window.CHL.lang === 'en' && cls.nameEn ? cls.nameEn : cls.name) : '—') + '</span>' +
-                    '<span>' + (done ? '✅ ' + t('تم الإنجاز', 'Completed') : (dueOver ? '🔴 ' + t('متأخر', 'Overdue') : '⏰ ' + fmtDate(a.dueDate))) + '</span></div>' +
-                    (a.description ? '<div class="assignment-desc">' + esc(window.CHL.lang === 'en' && a.descriptionEn ? a.descriptionEn : a.description) + '</div>' : '') +
-                    '</div>' +
-                    '<div class="assignment-actions">' +
-                    '<a class="btn btn-sm btn-purple" href="' + href + '">' + (done ? t('إعادة', 'Retry') : t('🚀 ابدأ', '🚀 Start')) + '</a>' +
-                    (done ? '' : '<button class="btn btn-sm btn-primary" data-act="submit-asg" data-id="' + a.id + '">' + t('✔ أنجزت', '✔ Done') + '</button>') +
-                    '</div></div>';
-            });
-            html += section(t('📝 الواجبات', '📝 Assignments'), '<div class="assignment-list">' + list + '</div>');
+        /* Assignments with filters */
+        var allAsgs = pendingAsgs.concat(doneAsgs);
+        if (allAsgs.length > 0) {
+            html += '<div class="assignment-filters">' +
+                '<select id="studentAsgFilter"><option value="all">' + t('الكل', 'All') + '</option>' +
+                '<option value="pending">' + t('قيد الانتظار', 'Pending') + '</option>' +
+                '<option value="submitted">' + t('مسلمة', 'Submitted') + '</option>' +
+                '<option value="returned">' + t('مُعادة', 'Returned') + '</option>' +
+                '</select>' +
+                '</div>' +
+                '<div id="studentAssignmentList"></div>';
+        } else {
+            html += section(t('📝 الواجبات', '📝 Assignments'),
+                '<div class="empty-state"><div class="icon">📝</div><p>' + t('لا توجد واجبات متاحة حالياً.', 'No assignments available at the moment.') + '</p></div>');
+        }
+
+        /* Submission History */
+        var mySubmissions = [];
+        try {
+            mySubmissions = ED.submissionsForStudent(user.id);
+        } catch (e) {
+            // Student might not have profile yet
+            mySubmissions = [];
+        }
+        
+        if (mySubmissions.length > 0) {
+            var returnedSubs = mySubmissions.filter(function (s) { return s.status === 'returned'; });
+            var submittedSubs = mySubmissions.filter(function (s) { return s.status === 'submitted'; });
+            
+            html += section(t('📋 سجل التسليمات', '📋 Submission History'),
+                '<div class="submission-filters">' +
+                '<select id="studentSubFilter"><option value="all">' + t('الكل', 'All') + '</option>' +
+                '<option value="submitted">' + t('مسلمة', 'Submitted') + '</option>' +
+                '<option value="returned">' + t('مُعادة', 'Returned') + '</option>' +
+                '</select>' +
+                '</div>' +
+                '<div id="studentSubmissionList"></div>');
+        } else {
+            html += section(t('📋 سجل التسليمات', '📋 Submission History'),
+                '<div class="empty-state"><div class="icon">📋</div><p>' + t('لا توجد تسليمات بعد.', 'No submissions yet.') + '</p></div>');
         }
 
         return html;
@@ -615,6 +631,18 @@
         if (reviewAsgFilter) reviewAsgFilter.addEventListener('change', renderReviewSubmissions);
         if (reviewStatusFilter) reviewStatusFilter.addEventListener('change', renderReviewSubmissions);
 
+        /* Student assignment & submission filters */
+        var studentAsgFilter = document.getElementById('studentAsgFilter');
+        var studentSubFilter = document.getElementById('studentSubFilter');
+        if (studentAsgFilter) studentAsgFilter.addEventListener('change', renderStudentAssignments);
+        if (studentSubFilter) studentSubFilter.addEventListener('change', renderStudentSubmissions);
+
+        /* Initial render for student views */
+        if (user && user.role === 'student') {
+            renderStudentAssignments();
+            renderStudentSubmissions();
+        }
+
         /* Assignment type -> target options */
         var asgType = document.getElementById('asgType');
         if (asgType) asgType.addEventListener('change', fillAsgTarget);
@@ -737,6 +765,117 @@
                 }
             });
         });
+    }
+
+    /* ---- Student Assignment List Rendering ---- */
+    function renderStudentAssignments() {
+        var user = Auth.currentUser();
+        if (!user || user.role !== 'student') return;
+
+        var filter = document.getElementById('studentAsgFilter');
+        var listEl = document.getElementById('studentAssignmentList');
+        if (!listEl) return;
+
+        var filterVal = filter ? filter.value : 'all';
+        var myAssignments = ED.listAssignments();
+        
+        var filtered = myAssignments.filter(function (a) {
+            var done = alreadySubmitted(a.id, user.id);
+            var sub = ED.listSubmissions().find(function (s) { return s.assignmentId === a.id && s.studentId === user.id; });
+            var status = done ? (sub && sub.status === 'returned' ? 'returned' : 'submitted') : 'pending';
+            if (filterVal === 'all') return true;
+            return status === filterVal;
+        });
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = '<div class="empty-state"><div class="icon">📝</div><p>' + t('لا توجد واجبات مطابقة للتصفية', 'No assignments match the filter') + '</p></div>';
+            return;
+        }
+
+        var html = '<div class="assignment-list">';
+        filtered.forEach(function (a) {
+            var ti = typeInfo(a.type);
+            var cls = ED.getClass(a.classId);
+            var done = alreadySubmitted(a.id, user.id);
+            var sub = ED.listSubmissions().find(function (s) { return s.assignmentId === a.id && s.studentId === user.id; });
+            var status = done ? (sub && sub.status === 'returned' ? 'returned' : 'submitted') : 'pending';
+            var statusLabel = status === 'pending' ? '<span class="tag tag-orange">' + t('قيد الانتظار', 'Pending') + '</span>' :
+                status === 'submitted' ? '<span class="tag tag-blue">' + t('مسلمة', 'Submitted') + '</span>' :
+                '<span class="tag tag-green">' + t('مُعادة', 'Returned') + '</span>';
+            var href = a.type === 'lab' ? 'lab.html?exp=' + encodeURIComponent(a.target) + '&asg=' + a.id :
+                a.type === 'lesson' ? 'lessons.html?lesson=' + (a.target || 1) + '&asg=' + a.id : 'quiz.html?asg=' + a.id;
+            var dueOver = a.dueDate && a.dueDate < Date.now() && !done;
+
+            html += '<div class="assignment-card' + (done ? ' done' : '') + '">' +
+                '<div class="assignment-icon">' + ti.icon + '</div>' +
+                '<div class="assignment-main"><div class="assignment-title">' + esc(window.CHL.lang === 'en' && a.titleEn ? a.titleEn : a.title) + '</div>' +
+                '<div class="assignment-meta"><span class="tag ' + ti.cls + '">' + (window.CHL.lang === 'en' ? ti.en : ti.ar) + '</span>' +
+                '<span>🏫 ' + esc(cls ? (window.CHL.lang === 'en' && cls.nameEn ? cls.nameEn : cls.name) : '—') + '</span>' +
+                '<span>' + (done ? statusLabel : (dueOver ? '🔴 ' + t('متأخر', 'Overdue') : '⏰ ' + fmtDate(a.dueDate))) + '</span></div>' +
+                (a.description ? '<div class="assignment-desc">' + esc(window.CHL.lang === 'en' && a.descriptionEn ? a.descriptionEn : a.description) + '</div>' : '') +
+                '</div>' +
+                '<div class="assignment-actions">' +
+                '<a class="btn btn-sm btn-purple" href="' + href + '">' + (done ? t('إعادة', 'Retry') : t('🚀 ابدأ', '🚀 Start')) + '</a>' +
+                (done ? '' : '<button class="btn btn-sm btn-primary" data-act="submit-asg" data-id="' + a.id + '">' + t('✔ أنجزت', '✔ Done') + '</button>') +
+                '</div></div>';
+        });
+        html += '</div>';
+        listEl.innerHTML = html;
+    }
+
+    /* ---- Student Submission History Rendering ---- */
+    function renderStudentSubmissions() {
+        var user = Auth.currentUser();
+        if (!user || user.role !== 'student') return;
+
+        var filter = document.getElementById('studentSubFilter');
+        var listEl = document.getElementById('studentSubmissionList');
+        if (!listEl) return;
+
+        var filterVal = filter ? filter.value : 'all';
+        var mySubmissions = [];
+        try {
+            mySubmissions = ED.submissionsForStudent(user.id);
+        } catch (e) {
+            mySubmissions = [];
+        }
+
+        var filtered = mySubmissions.filter(function (s) {
+            if (filterVal === 'all') return true;
+            return s.status === filterVal;
+        });
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>' + t('لا توجد تسليمات مطابقة للتصفية', 'No submissions match the filter') + '</p></div>';
+            return;
+        }
+
+        var html = '<div class="submission-history-list">';
+        filtered.forEach(function (sub) {
+            var asg = ED.getAssignment(sub.assignmentId);
+            var cls = asg ? ED.getClass(asg.classId) : null;
+            var ti = asg ? typeInfo(asg.type) : { icon: '📝', ar: 'واجب', en: 'Assignment', cls: 'tag-blue' };
+            var statusBadge = sub.status === 'returned' ? '<span class="tag tag-green">' + t('مُعاد', 'Returned') + '</span>' : '<span class="tag tag-blue">' + t('مسلم', 'Submitted') + '</span>';
+            var asgTitle = asg ? (window.CHL.lang === 'en' && asg.titleEn ? asg.titleEn : asg.title) : '—';
+            var clsName = cls ? (window.CHL.lang === 'en' && cls.nameEn ? cls.nameEn : cls.name) : '—';
+            
+            html += '<div class="submission-history-card">' +
+                '<div class="history-card-header">' +
+                '<div class="history-assignment"><span class="icon">' + ti.icon + '</span><span class="title">' + esc(asgTitle) + '</span></div>' +
+                '<div class="history-meta"><span>🏫 ' + esc(clsName) + '</span>' + statusBadge + '</div>' +
+                '</div>' +
+                '<div class="history-dates"><span>📅 ' + t('تاريخ التسليم', 'Submitted') + ': ' + fmtDate(sub.submittedAt) + '</span>' +
+                (sub.returnedAt ? '<span>📤 ' + t('تاريخ المراجعة', 'Reviewed') + ': ' + fmtDate(sub.returnedAt) + '</span>' : '') + '</div>' +
+                '<div class="history-result">' +
+                (sub.result && sub.result.score !== undefined ? '<div class="score">' + t('النتيجة', 'Score') + ': ' + esc(sub.result.score) + '/' + esc(sub.result.total || 10) + '</div>' : '') +
+                (sub.result && sub.result.lesson ? '<div class="lesson">' + t('الدرس', 'Lesson') + ': ' + esc(sub.result.lesson) + '</div>' : '') +
+                (sub.result && sub.result.experiment ? '<div class="experiment">' + t('التجربة', 'Experiment') + ': ' + esc(expTitle(sub.result.experiment)) + '</div>' : '') +
+                '</div>' +
+                (sub.feedback ? '<div class="feedback-display"><strong>' + t('ملاحظات المعلم:', "Teacher's feedback:") + '</strong> ' + esc(sub.feedback) + '</div>' : '') +
+                '</div>';
+        });
+        html += '</div>';
+        listEl.innerHTML = html;
     }
 
     function fillAsgTarget() {

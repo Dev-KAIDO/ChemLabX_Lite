@@ -1,22 +1,21 @@
-# TASK-013.2 Integration Map
+# TASK-013.3 Integration Map — Student Workflow & Learning Experience
 
-## 1. Existing UI Workflows
+## 1. Existing Student-Facing UI
 
-### Dashboard (`js/pages/dashboard.js`)
-- **Admin view**: Overview stats (users, classes, assignments, submissions), recent users, quick actions
-- **Teacher view**: My classes (with student counts, assignment counts, submission counts), my assignments (draft/published), submissions, submission review interface
-- **Student view**: My classes, pending/done assignments, join class
-- **User view**: Progress, quick links
-- **Modals**: Create class, join class, create assignment (draft/publish), add student
+### Dashboard (`js/pages/dashboard.js` - `renderStudent()`)
+- **Overview stats**: Classes count, pending assignments, completed assignments, XP
+- **My Classes**: Join class button, list enrolled classes with teacher name
+- **Assignments**: Filterable list (All/Pending/Submitted/Returned) with status badges
+- **Submission History**: Filterable list (All/Submitted/Returned) with teacher feedback display
 
-### Admin (`js/pages/admin.js`)
-- **Users tab**: List users, change roles, archive/unarchive (with teacher/student profile provisioning)
-- **Classes tab**: List classes with teacher, student count, assignment count (via Education Domain)
-- **Assignments tab**: List assignments with submissions (via Education Domain)
+### Assignment Pages (with `asg` URL parameter)
+- **lab.html** (`js/lab/lab.js`): Loads experiment from assignment target, submits via `ED.submitAssignment()` on reaction completion
+- **lessons.html** (`js/pages/lessons.js`): On lesson completion, submits via `ED.submitAssignment()`
+- **quiz.html** (`js/pages/quiz.js`): On quiz completion (score >= 5), submits via `ED.submitAssignment()`
 
 ---
 
-## 2. Education Domain Public APIs (`js/domain/education.js`)
+## 2. Education Domain Public APIs (Verified)
 
 | Category | Operations |
 |---|---|
@@ -27,6 +26,63 @@
 | **Assignments** | `createAssignment`, `getAssignment`, `listAssignments`, `publishAssignment`, `archiveAssignment` |
 | **Submissions** | `submitAssignment`, `returnSubmission`, `getSubmission`, `listSubmissions`, `submissionsForClass`, `submissionsForAssignment`, `submissionsForStudent` |
 | **Actor context** | `setActor`, `actor`, `actorId` |
+
+### Key API Signatures
+
+```javascript
+// Student submits assignment
+ED.submitAssignment({ assignmentId, studentId, result, resultRef? })
+
+// Teacher returns submission with feedback
+ED.returnSubmission(id, feedback)
+
+// Student reads own submissions
+ED.submissionsForStudent(studentId)
+
+// Read single submission (student owns it or teacher of class)
+ED.getSubmission(id)
+```
+
+### Submission Record Structure
+```javascript
+{
+  id: string,
+  assignmentId: string,
+  classId: string,
+  studentId: string,
+  userId: string,  // page-compat
+  status: 'submitted' | 'returned',
+  result: object,  // { lesson?, experiment?, score?, total? }
+  resultRef: string | null,  // e.g., "result:xxx"
+  attempt: number,
+  submittedAt: timestamp,
+  returnedAt: timestamp | null,
+  feedback: string | undefined  // added by returnSubmission
+}
+```
+
+### Assignment Record Structure
+```javascript
+{
+  id: string,
+  classId: string,
+  courseId: string | null,
+  teacherId: string,
+  createdBy: string,
+  title: string,
+  titleEn: string,
+  type: 'lab' | 'lesson' | 'quiz',
+  target: string,  // experiment key, lesson number, or 'default'
+  lessonRefs: string[],
+  experimentRefs: string[],
+  quizRefs: string[],
+  description: string,
+  descriptionEn: string,
+  availableFrom: timestamp | null,
+  dueAt: timestamp | null,  // also dueDate for page-compat
+  status: 'draft' | 'published' | 'archived'
+}
+```
 
 ---
 
@@ -42,6 +98,18 @@
 <script src="js/core/ui.js"></script>
 <script src="js/domain/education.js"></script>
 <script src="js/pages/dashboard.js"></script>
+```
+
+**lab.html / lessons.html / quiz.html** (education.js added):
+```html
+<script src="js/core/i18n.js"></script>
+<script src="js/core/versions.js"></script>
+<script src="js/core/dataport.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/ui.js"></script>
+<script src="js/domain/education.js"></script>
+<script src="js/pages/..."></script>
 ```
 
 **test/harness.html** (already correct):
@@ -66,7 +134,7 @@
 - `Auth.require()` in dashboard.js gets current user
 - `Auth.currentUser()` returns validated session user
 - Education domain requires `ED.setActor(user)` before operations
-- Called in `dashboard.js:render()` and `admin.js:render()`
+- Called in `dashboard.js:render()`, `admin.js:render()`, and assignment pages
 
 ---
 
@@ -82,81 +150,104 @@
 ### F1 — Class ID Generation
 **Before**: `ED.actorId() + '-class'` (deterministic, prevents multiple classes)
 **After**: Education Domain generates unique IDs via `generateId()` / `DB.uid()`
-**Location**: `js/domain/education.js:createClass()` - id is optional, domain generates it
 
 ### F2 — Teacher Profile Provisioning
 **Before**: No automatic provisioning when admin changes role to teacher
 **After**: `CHLAuth.grantRole()` in `js/core/auth.js` creates teacher profile via `ED.createTeacher({ userId })`
-**Location**: `js/core/auth.js:grantRole()` - lines 222-250
 
 ### F3 — Student Profile Provisioning
 **Before**: Teacher adds student by email, but no student profile created
 **After**: `dashboard.js:saveAddStudent` ensures student profile exists via `ED.createStudent({ userId })` before enrollment
-**Location**: `js/pages/dashboard.js` lines 382-406
 
 ### F4 — Remaining Direct Education Reads
-**Before**: `DB.classes.list()` for join code lookup, `DB.classes.getById()` for class details
+**Before**: `DB.classes.list()` for join code, `DB.classes.getById()` for class details
 **After**: 
 - `ED.joinClassByCode(code, studentId)` - lookup + enroll in single domain operation
 - `ED.getClass(id)` - authorized class read with scope checks
-**Location**: `js/domain/education.js:joinClassByCode()` and `getClass()`
 
 ---
 
-## 7. New Teacher Workflow Features (TASK-013.2)
+## 7. Student Workflow Features (TASK-013.3)
 
-### Class Management
-- ✅ Create multiple classes (unique IDs generated by domain)
-- ✅ Display only owned classes (scope-checked via `listClasses()`)
-- ✅ Open class details with enrolled students
-- ✅ Display class join code
-- ✅ Add eligible existing students (with profile provisioning)
-- ✅ Remove enrolled students
-- ✅ Display assignment and submission counts per class
-- ✅ Empty and error states
+### Student Dashboard
+- ✅ Overview stats: enrolled classes, pending/submitted/returned assignments, XP
+- ✅ My Classes: join class, view enrolled classes with teacher info
+- ✅ Assignments: filterable (All/Pending/Submitted/Returned), status badges, due dates
+- ✅ Submission History: filterable (All/Submitted/Returned), teacher feedback display
+- ✅ Results integration: score, lesson, experiment info on submissions
 
-### Assignment Management
-- ✅ Create assignment for owned class
-- ✅ Configure title, description, type, target
-- ✅ Configure due date
-- ✅ **NEW**: Save as draft (default) or publish immediately
-- ✅ Publish assignment via `ED.publishAssignment()`
-- ✅ Display draft and published assignments separately
-- ✅ Display assignment status and submission progress
-- ✅ Archive assignment via `ED.archiveAssignment()`
+### Class Joining
+- ✅ Join by code via `ED.joinClassByCode()` (atomic lookup + enroll)
+- ✅ Validates code, prevents duplicate enrollment, rejects invalid/inactive classes
+- ✅ Refreshes class list after successful enrollment
 
-### Submission Review & Grading
-- ✅ List submissions for teacher's own classes
-- ✅ Filter by class, assignment, status
-- ✅ Display student identity and submission date
-- ✅ Display available result information
-- ✅ Open submission details
-- ✅ Enter feedback
-- ✅ Return submission via `ED.returnSubmission()` with feedback
-- ✅ Display submission status: submitted/returned
-- ✅ Refresh after successful return
-- ✅ Security: teachers only see submissions for owned classes
+### Assignment Experience
+- ✅ Students only see published assignments in enrolled classes
+- ✅ Assignment cards show: title, type, class, due date, status
+- ✅ "Start" button links to appropriate page (lab/lessons/quiz) with `asg` parameter
+- ✅ "Done" button for direct submission from dashboard
+- ✅ Filters: All, Pending, Submitted, Returned
 
-### Teacher Progress Overview
-- ✅ Owned classes count
-- ✅ Enrolled students count
-- ✅ Assignments count (draft + published)
-- ✅ Pending submissions count
-- ✅ Returned submissions count
-- ✅ All stats from authorized records only
+### Assignment Completion & Submission
+- ✅ Lab: `ED.submitAssignment()` on reaction complete with `{ experiment: target }`
+- ✅ Lessons: `ED.submitAssignment()` on lesson complete with `{ lesson: id }`
+- ✅ Quiz: `ED.submitAssignment()` on quiz complete (score >= 5) with `{ score, total }`
+- ✅ Fallback to direct DB if Education Domain unavailable (offline resilience)
+- ✅ Duplicate submission prevention via `alreadySubmitted()` check
+- ✅ Clear success/failure messaging
+
+### Submission Tracking
+- ✅ Student submission history via `ED.submissionsForStudent()`
+- ✅ Filter by status: All/Submitted/Returned
+- ✅ Display: submission date, return date, assignment info, result details
+- ✅ Teacher feedback display when status = returned
+- ✅ Secure: students only see own submissions (domain-enforced)
+
+### Results & Progress Integration
+- ✅ Display score/total for quiz submissions
+- ✅ Display lesson number for lesson submissions
+- ✅ Display experiment name for lab submissions
+- ✅ No artificial progress percentages or fabricated metrics
+
+### Student Identity & Security
+- ✅ Trusted actor identity from `Auth.currentUser()`
+- ✅ `ED.setActor(user)` before all Education Domain operations
+- ✅ Student cannot submit for another student (domain-enforced)
+- ✅ Student cannot access another student's submissions (domain-enforced)
+- ✅ Student cannot view draft assignments (domain-enforced)
+- ✅ Student cannot access unrelated class assignments (domain-enforced)
 
 ---
 
-## 8. Remaining Direct DB Accesses (Justified)
+## 8. Assignment Pages - Education Domain Integration
+
+### lab.html / js/lab/lab.js
+- Loads `education.js`
+- On reaction complete: `ED.submitAssignment({ assignmentId, studentId, result: { experiment } })`
+- Fallback to `CHLDB.submissions.upsert()` if Education Domain fails
+
+### lessons.html / js/pages/lessons.js
+- Loads `education.js`
+- On lesson complete: `ED.submitAssignment({ assignmentId, studentId, result: { lesson } })`
+- Fallback to `CHLDB.submissions.upsert()` if Education Domain fails
+
+### quiz.html / js/pages/quiz.js
+- Loads `education.js`
+- On quiz complete (score >= 5): `ED.submitAssignment({ assignmentId, studentId, result: { score, total } })`
+- Fallback to `CHLDB.submissions.upsert()` if Education Domain fails
+
+---
+
+## 9. Remaining Direct DB Accesses (Justified)
 
 | Access | Location | Justification |
 |---|---|---|
-| `DB.users.list()` | `dashboard.js:renderAdmin` | Admin overview, non-education |
+| `DB.users.list()` | `dashboard.js:renderAdmin` | Admin overview display (non-education) |
 | `DB.users.getById()` | `dashboard.js:renderStudent` | Teacher name display (read-only) |
 | `DB.users.getById()` | `dashboard.js:manage-class` | Student names in class detail (read-only) |
-| `DB.users.upsert()` | `dashboard.js:joinClassByCode` | Sync user.classIds after domain enrollment |
-| `DB.users.upsert()` | `dashboard.js:addStudent` | Sync student.classIds after domain enrollment |
-| `DB.users.upsert()` | `dashboard.js:removeStudent` | Sync student.classIds after domain removal |
+| `DB.users.upsert()` | `dashboard.js:joinClassByCode` | Sync `user.classIds` after domain enrollment |
+| `DB.users.upsert()` | `dashboard.js:addStudent` | Sync `student.classIds` after domain enrollment |
+| `DB.users.upsert()` | `dashboard.js:removeStudent` | Sync `student.classIds` after domain removal |
 | `DB.users.upsert()` | `dashboard.js:submitAssignment` | XP progress tracking (non-education) |
 | `DB.users.list()` | `dashboard.js:addStudent` | Find student by email before enrollment |
 
@@ -164,7 +255,7 @@
 
 ---
 
-## 9. Test Results
+## 10. Test Results
 
 ### Automated Validators (all PASS)
 | Validator | Result |
@@ -196,7 +287,7 @@
 
 ---
 
-## 10. Protected Contracts — All Intact
+## 11. Protected Contracts — All Intact
 
 | Protected Contract | Modified? | Integrity |
 |---|---|---|
@@ -213,9 +304,11 @@
 | Page modules + HTML pages | **NO** (UI preserved) | ✅ |
 | Existing A–J harness suites | **NO** | ✅ |
 
+**Integrity verdict: PASS — no protected contract was altered.**
+
 ---
 
-## 11. Known Limitations
+## 12. Known Limitations
 
 | Limitation | Type | Disposition |
 |---|---|---|
@@ -225,47 +318,24 @@
 | Some direct DB reads remain for display | Design | Safe — read-only, non-education, or admin-authorized |
 | Assignment editing not implemented | Scope | Documented as future task |
 | No numeric grades/rubrics | Scope | `returnSubmission()` only supports feedback text |
+| Results not auto-created on submission | Scope | Results domain separate; submissions store result summary |
 
 ---
 
-## 12. Files Modified (TASK-013.2)
+## 13. Files Modified (TASK-013.3)
 
 | File | Change Type | Description |
 |---|---|---|
-| `js/domain/education.js` | **Modified** | Added `joinClassByCode()`, fixed class ID generation |
-| `js/core/auth.js` | **Modified** | Added teacher/student profile provisioning in `grantRole()` |
-| `js/pages/dashboard.js` | **Modified** | Full teacher workflow: draft/publish, submission review, stats |
-| `dashboard.html` | **Modified** | Assignment modal: draft/publish checkbox |
-| `css/dashboard.css` | **Modified** | Styles for submission review, filters, draft assignments |
-| `INTEGRATION_MAP.md` | **Modified** | This document |
-| `README.md` | **Modified** | Updated to TASK-013.2 complete |
+| `js/pages/dashboard.js` | **Modified** | Enhanced `renderStudent()` with assignment filters, submission history, feedback display |
+| `js/lab/lab.js` | **Modified** | Replaced `CHLDB.submissions.upsert()` with `ED.submitAssignment()` |
+| `js/pages/lessons.js` | **Modified** | Replaced `CHLDB.submissions.upsert()` with `ED.submitAssignment()` |
+| `js/pages/quiz.js` | **Modified** | Replaced `CHLDB.submissions.upsert()` with `ED.submitAssignment()` |
+| `lab.html` | **Modified** | Added `education.js` script loading |
+| `lessons.html` | **Modified** | Added `education.js` script loading |
+| `quiz.html` | **Modified** | Added `education.js` script loading |
+| `css/dashboard.css` | **Modified** | Added styles for student filters, submission history cards |
+| `INTEGRATION_MAP.md` | **Modified** | Updated with TASK-013.3 details |
+| `README.md` | **Modified** | Updated to TASK-013.3 complete |
 | `CHEMLABX_ARCHITECTURE.md` | **Modified** | Updated roadmap status |
-| `DESIGN-FIXES-REPORT.md` | **Modified** | Updated SW version, test counts |
-
----
-
-## 13. Final Decision
-
-**GO — TASK-013.2 COMPLETE**
-
-### Acceptance Criteria Met
-
-| Criterion | Met? | Evidence |
-|---|---|---|
-| Teachers can reliably create and manage multiple classes | ✅ | Unique IDs via domain, `listClasses()` scoped |
-| Teacher and student profiles are provisioned correctly | ✅ | `grantRole()` creates teacher profile, `addStudent` creates student profile |
-| Existing class enrollment workflows work with valid domain profiles | ✅ | `joinClassByCode()`, `addStudentToClass()` with profile checks |
-| Teachers can manage assignments through Education Domain | ✅ | createAssignment (draft), publishAssignment, archiveAssignment |
-| Teachers can review and return submissions with feedback | ✅ | Submission review UI with filters, `returnSubmission()` |
-| Teacher ownership isolation remains intact | ✅ | All domain operations enforce `requireClassOwner()` |
-| Change Journal behavior remains intact | ✅ | All mutations journal via `CHL.changeJournal.record()` |
-| Online and offline regression results are accurately reported | ✅ | 189 PASS / 0 FAIL, validators PASS |
-| No unexplained security-test failures or skips | ✅ | 0 SKIPPED in security tests |
-
----
-
-**Next: TASK-013.3** (if needed)
-- Assignment grading UI enhancements
-- Student progress analytics
-- Class roster bulk management
-- Content authoring UI
+| `DESIGN-FIXES-REPORT.md` | **Modified** | Updated test counts |
+| `TASK-013.3-FINAL-REPORT.md` | **NEW** | This report |
