@@ -182,32 +182,16 @@
             /* Submit via Education Domain */
             var user = window.CHLAuth ? window.CHLAuth.currentUser() : null;
             if (user && window.Education) {
-                try {
-                    window.Education.setActor(user);
-                    var existing = window.Education.listSubmissions().filter(function (s) { return s.assignmentId === asg.id && s.studentId === user.id; });
-                    if (existing.length === 0) {
-                        window.Education.submitAssignment({
-                            assignmentId: asg.id,
-                            studentId: user.id,
-                            result: { experiment: target }
-                        });
-                        Lab.addXP(10);
-                        Lab.toast(Lab.t('\u0648\u0627\u062C\u0628 \u0645\u0643\u0645\u0644! +10 XP', 'Assignment completed! +10 XP'), 'success', '\uD83C\uDFC6');
-                    }
-                } catch (e) {
-                    console.warn('Education Domain submission failed:', e.message);
-                    /* Fallback to direct DB for offline resilience */
-                    if (window.CHLDB && window.CHLDB.submissions) {
-                        var existing = window.CHLDB.submissions.list().filter(function (s) { return s.assignmentId === asg.id && s.userId === Lab.profileId(); });
-                        if (existing.length === 0) {
-                            window.CHLDB.submissions.upsert(window.CHLDB.uid(), {
-                                id: window.CHLDB.uid(), assignmentId: asg.id, classId: asg.classId,
-                                userId: Lab.profileId(), status: 'completed', result: target, submittedAt: Date.now()
-                            });
-                            Lab.addXP(10);
-                            Lab.toast(Lab.t('\u0648\u0627\u062C\u0628 \u0645\u0643\u0645\u0644! +10 XP', 'Assignment completed! +10 XP'), 'success', '\uD83C\uDFC6');
-                        }
-                    }
+                window.Education.setActor(user);
+                var existing = window.Education.listSubmissions().filter(function (s) { return s.assignmentId === asg.id && s.studentId === user.id; });
+                if (existing.length === 0) {
+                    window.Education.submitAssignment({
+                        assignmentId: asg.id,
+                        studentId: user.id,
+                        result: { experiment: target }
+                    });
+                    Lab.addXP(10);
+                    Lab.toast(Lab.t('\u0648\u0627\u062C\u0628 \u0645\u0643\u0645\u0644! +10 XP', 'Assignment completed! +10 XP'), 'success', '\uD83C\uDFC6');
                 }
             }
             Lab.saveProgress();

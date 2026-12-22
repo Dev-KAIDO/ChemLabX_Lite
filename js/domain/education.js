@@ -901,6 +901,7 @@
             fail('student "' + studentId + '" is not enrolled in class "' + cls.id + '"');
         }
 
+        var result = opts.result !== undefined ? deepCopy(opts.result) : {};
         var resultRef = null;
         if (opts.resultRef !== undefined && opts.resultRef !== null) {
             if (!resultResolves(opts.resultRef)) fail('resultRef does not resolve to a stored result');
@@ -914,7 +915,7 @@
             studentId: studentId,
             userId: studentId, /* page-compat: pages dedupe by userId */
             status: 'submitted',
-            result: opts.result !== undefined ? deepCopy(opts.result) : {},
+            result: result,
             resultRef: resultRef,
             attempt: nextAttempt(assignmentId, studentId),
             submittedAt: now(),
@@ -923,6 +924,32 @@
         DB.submissions.upsert(id, rec);
         journal('submission', id, actorId());
         return submissionById(id);
+    }
+
+    /* Validate that submission result matches assignment type and target */
+    function validateSubmissionResult(asg, result) {
+        if (!result || typeof result !== 'object') return false;
+        var type = asg.type;
+        var target = asg.target;
+        if (type === 'lab') {
+            if (!result.experiment || typeof result.experiment !== 'string') return false;
+            var expTarget = target || (asg.experimentRefs && asg.experimentRefs[0]);
+            if (expTarget && result.experiment !== expTarget) return false;
+            return true;
+        }
+        if (type === 'lesson') {
+            if (result.lesson === undefined || result.lesson === null) return false;
+            var lessonTarget = target || (asg.lessonRefs && asg.lessonRefs[0]);
+            if (lessonTarget != null && String(result.lesson) !== String(lessonTarget)) return false;
+            return true;
+        }
+        if (type === 'quiz') {
+            if (typeof result.score !== 'number' || typeof result.total !== 'number') return false;
+            if (result.total <= 0) return false;
+            if (result.score < 0 || result.score > result.total) return false;
+            return true;
+        }
+        return false; /* unknown assignment type */
     }
 
     function returnSubmission(id, feedback) {

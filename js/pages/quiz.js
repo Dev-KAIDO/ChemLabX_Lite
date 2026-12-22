@@ -194,30 +194,15 @@
         /* assignment submission (quiz type) */
         var params = new URLSearchParams(window.location.search);
         var asgId = params.get('asg');
-        if (asgId && state.score >= 5 && window.Education) {
-            try {
-                window.Education.setActor(user);
-                var existing = window.Education.listSubmissions().filter(function (s) { return s.assignmentId === asgId && s.studentId === user.id; });
-                if (existing.length === 0) {
-                    window.Education.submitAssignment({
-                        assignmentId: asgId,
-                        studentId: user.id,
-                        result: { score: state.score, total: state.questions.length }
-                    });
-                }
-            } catch (e) {
-                console.warn('Education Domain submission failed:', e.message);
-                /* Fallback to direct DB for offline resilience */
-                if (window.CHLDB) {
-                    var existing = window.CHLDB.submissions.list().filter(function (s) { return s.assignmentId === asgId && s.userId === user.id; });
-                    if (existing.length === 0) {
-                        var asg = window.CHLDB.assignments.getById(asgId);
-                        window.CHLDB.submissions.upsert(window.CHLDB.uid(), {
-                            id: window.CHLDB.uid(), assignmentId: asgId, classId: asg ? asg.classId : null,
-                            userId: user.id, studentId: user.id, status: 'submitted', result: { score: state.score, total: state.questions.length }, submittedAt: Date.now()
-                        });
-                    }
-                }
+        if (asgId && window.Education) {
+            window.Education.setActor(user);
+            var existing = window.Education.listSubmissions().filter(function (s) { return s.assignmentId === asgId && s.studentId === user.id; });
+            if (existing.length === 0) {
+                window.Education.submitAssignment({
+                    assignmentId: asgId,
+                    studentId: user.id,
+                    result: { score: state.score, total: state.questions.length }
+                });
             }
         }
     }

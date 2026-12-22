@@ -67,11 +67,6 @@
     function alreadySubmitted(asgId, userId) {
         return ED.listSubmissions().some(function (s) { return s.assignmentId === asgId && s.studentId === userId; });
     }
-    function submitAssignment(asgId, userId, result) {
-        if (alreadySubmitted(asgId, userId)) return false;
-        var sub = ED.submitAssignment({ assignmentId: asgId, studentId: userId, result: result || {} });
-        return !!sub;
-    }
     function submissionsForClass(classId) {
         return ED.submissionsForClass(classId);
     }
@@ -595,19 +590,6 @@
             }
         });
 
-        /* Submit assignment */
-        root.addEventListener('click', function (e) {
-            var btn = e.target.closest('[data-act="submit-asg"]');
-            if (!btn) return;
-            if (submitAssignment(btn.dataset.id, user.id, {})) {
-                var prog = user.progress || {};
-                prog.xp = (prog.xp || 0) + 10;
-                DB.users.upsert(user.id, Object.assign({}, user, { progress: prog }));
-                window.CHLUI.toast(t('+10 XP — تم تسجيل إنجازك!', '+10 XP — Progress recorded!'), 'success', '🏆');
-                render();
-            }
-        });
-
         var closeBtns = {
             'closeClassModal': 'classModal', 'closeJoinModal': 'joinModal',
             'closeAssignmentModal': 'assignmentModal', 'closeAddStudentModal': 'addStudentModal'
@@ -816,7 +798,6 @@
                 '</div>' +
                 '<div class="assignment-actions">' +
                 '<a class="btn btn-sm btn-purple" href="' + href + '">' + (done ? t('إعادة', 'Retry') : t('🚀 ابدأ', '🚀 Start')) + '</a>' +
-                (done ? '' : '<button class="btn btn-sm btn-primary" data-act="submit-asg" data-id="' + a.id + '">' + t('✔ أنجزت', '✔ Done') + '</button>') +
                 '</div></div>';
         });
         html += '</div>';

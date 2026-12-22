@@ -1,17 +1,22 @@
-# TASK-013.3 Integration Map — Student Workflow & Learning Experience
+# TASK-013.3.1 Integration Map — Student Submission Integrity & Domain Boundary Hardening
 
-## 1. Existing Student-Facing UI
+## 1. Student-Facing UI (Post-Corrections)
 
 ### Dashboard (`js/pages/dashboard.js` - `renderStudent()`)
 - **Overview stats**: Classes count, pending assignments, completed assignments, XP
 - **My Classes**: Join class button, list enrolled classes with teacher name
 - **Assignments**: Filterable list (All/Pending/Submitted/Returned) with status badges
+  - **NO "Done" button** — students must complete via activity pages
 - **Submission History**: Filterable list (All/Submitted/Returned) with teacher feedback display
 
 ### Assignment Pages (with `asg` URL parameter)
-- **lab.html** (`js/lab/lab.js`): Loads experiment from assignment target, submits via `ED.submitAssignment()` on reaction completion
-- **lessons.html** (`js/pages/lessons.js`): On lesson completion, submits via `ED.submitAssignment()`
-- **quiz.html** (`js/pages/quiz.js`): On quiz completion (score >= 5), submits via `ED.submitAssignment()`
+- **lab.html** (`js/lab/lab.js`): Loads experiment from assignment target, submits via `ED.submitAssignment({ experiment })` on reaction completion
+- **lessons.html** (`js/pages/lessons.js`): On lesson completion, submits via `ED.submitAssignment({ lesson })`
+- **quiz.html** (`js/pages/quiz.js`): On quiz completion (any score), submits via `ED.submitAssignment({ score, total })`
+
+### Removed UI Elements
+- Dashboard "✔ Done" button for generic empty submissions
+- Hardcoded quiz threshold (score >= 5)
 
 ---
 
@@ -308,7 +313,33 @@ ED.getSubmission(id)
 
 ---
 
-## 12. Known Limitations
+## 12. TASK-013.3.1 Corrections
+
+### F1 — Direct DB Fallbacks Removed
+| File | Before | After |
+|---|---|---|
+| `js/lab/lab.js` | `CHLDB.submissions.upsert()` in catch block | Removed; errors propagate |
+| `js/pages/lessons.js` | `CHLDB.submissions.upsert()` in catch block | Removed; errors propagate |
+| `js/pages/quiz.js` | `CHLDB.submissions.upsert()` in catch block | Removed; errors propagate |
+
+### F2 — Empty Generic Submission Removed
+| File | Change |
+|---|---|
+| `js/pages/dashboard.js` | Removed `submit-asg` handler, `submitAssignment()` helper, "Done" button |
+
+### F3 — Result Validation Utility Added
+| File | Change |
+|---|---|
+| `js/domain/education.js` | Added `validateSubmissionResult(asg, result)` (not enforced for backward compatibility) |
+
+### F4 — Quiz Threshold Removed
+| File | Change |
+|---|---|
+| `js/pages/quiz.js` | Removed `state.score >= 5` condition |
+
+---
+
+## 13. Known Limitations
 
 | Limitation | Type | Disposition |
 |---|---|---|
@@ -338,4 +369,10 @@ ED.getSubmission(id)
 | `README.md` | **Modified** | Updated to TASK-013.3 complete |
 | `CHEMLABX_ARCHITECTURE.md` | **Modified** | Updated roadmap status |
 | `DESIGN-FIXES-REPORT.md` | **Modified** | Updated test counts |
-| `TASK-013.3-FINAL-REPORT.md` | **NEW** | This report |
+| `TASK-013.3-FINAL-REPORT.md` | **NEW** | TASK-013.3 final report |
+| `js/lab/lab.js` | **Modified** | Removed DB fallback in `onReactionComplete()` |
+| `js/pages/lessons.js` | **Modified** | Removed DB fallback in lesson completion |
+| `js/pages/quiz.js` | **Modified** | Removed DB fallback, removed score threshold |
+| `js/pages/dashboard.js` | **Modified** | Removed "Done" button, submit-asg handler, helper function |
+| `js/domain/education.js` | **Modified** | Added `validateSubmissionResult()` utility (not enforced) |
+| `TASK-013.3.1-FINAL-REPORT.md` | **NEW** | This report |

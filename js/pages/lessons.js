@@ -114,29 +114,14 @@
         var params = new URLSearchParams(window.location.search);
         var asgId = params.get('asg');
         if (asgId && window.Education) {
-            try {
-                window.Education.setActor(user);
-                var existing = window.Education.listSubmissions().filter(function (s) { return s.assignmentId === asgId && s.studentId === user.id; });
-                if (existing.length === 0) {
-                    window.Education.submitAssignment({
-                        assignmentId: asgId,
-                        studentId: user.id,
-                        result: { lesson: id }
-                    });
-                }
-            } catch (e) {
-                console.warn('Education Domain submission failed:', e.message);
-                /* Fallback to direct DB for offline resilience */
-                if (window.CHLDB) {
-                    var existing = window.CHLDB.submissions.list().filter(function (s) { return s.assignmentId === asgId && s.userId === user.id; });
-                    if (existing.length === 0) {
-                        var asg = window.CHLDB.assignments.getById(asgId);
-                        window.CHLDB.submissions.upsert(window.CHLDB.uid(), {
-                            id: window.CHLDB.uid(), assignmentId: asgId, classId: asg ? asg.classId : null,
-                            userId: user.id, studentId: user.id, status: 'submitted', result: { lesson: id }, submittedAt: Date.now()
-                        });
-                    }
-                }
+            window.Education.setActor(user);
+            var existing = window.Education.listSubmissions().filter(function (s) { return s.assignmentId === asgId && s.studentId === user.id; });
+            if (existing.length === 0) {
+                window.Education.submitAssignment({
+                    assignmentId: asgId,
+                    studentId: user.id,
+                    result: { lesson: id }
+                });
             }
         }
     }
