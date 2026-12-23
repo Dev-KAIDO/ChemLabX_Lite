@@ -1,1 +1,177 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc"><title id="title">ChemLabX Lite virtual chemistry lab</title><desc id="desc">A clean chemistry laboratory cover with a flask and learning pathway.</desc><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#082f49"/><stop offset=".55" stop-color="#0f766e"/><stop offset="1" stop-color="#164e63"/></linearGradient><linearGradient id="liq" x1="0" x2="1"><stop stop-color="#67e8f9"/><stop offset="1" stop-color="#a7f3d0"/></linearGradient></defs><rect width="1200" height="300" rx="26" fill="url(#bg)"/><g opacity=".12" stroke="#cffafe"><path d="M0 48h1200M0 98h1200M0 148h1200M0 198h1200M0 248h1200M80 0v300M180 0v300M280 0v300M380 0v300M480 0v300M580 0v300M680 0v300M780 0v300M880 0v300M980 0v300M1080 0v300"/></g><circle cx="1020" cy="96" r="170" fill="#67e8f9" opacity=".08"/><circle cx="1110" cy="234" r="130" fill="#a7f3d0" opacity=".08"/><g transform="translate(875 43)"><path d="M70 0h80M91 0v76L28 194c-10 18 3 40 24 40h116c21 0 34-22 24-40L129 76V0" fill="none" stroke="#ecfeff" stroke-width="7" stroke-linejoin="round"/><path d="M43 165h134l15 29c8 16-4 34-22 34H29c-18 0-30-18-22-34z" fill="url(#liq)" opacity=".9"/><circle cx="75" cy="143" r="7" fill="#cffafe"/><circle cx="133" cy="125" r="5" fill="#cffafe"/><circle cx="112" cy="158" r="4" fill="#cffafe"/></g><g font-family="Arial,Helvetica,sans-serif"><text x="65" y="98" fill="#f0fdfa" font-size="50" font-weight="700">ChemLabX Lite</text><text x="68" y="140" fill="#a7f3d0" font-size="21" font-weight="700" letter-spacing="2">VIRTUAL CHEMISTRY · OFFLINE-FIRST · BILINGUAL</text><text x="68" y="184" fill="#cffafe" font-size="17">Explore safely. Learn by doing. Keep your progress on your device.</text><text x="68" y="222" fill="#bae6fd" font-size="14">Foundation build · Arabic / English · No backend · No runtime network calls</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="100%" role="img" aria-labelledby="cl-title cl-desc">
+  <title id="cl-title">ChemLabX Lite — Virtual Chemistry Lab</title>
+  <desc id="cl-desc">An animated ocean-teal chemistry laboratory cover featuring an Erlenmeyer flask with rising bubbles, molecular hexagons, and offline-first telemetry.</desc>
+  <defs>
+    <linearGradient id="clBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#041d2e"/>
+      <stop offset="48%" stop-color="#082f49"/>
+      <stop offset="82%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#115e59"/>
+    </linearGradient>
+    <linearGradient id="clLiq" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.96"/>
+      <stop offset="52%" stop-color="#2dd4bf" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="clAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="55%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+    <radialGradient id="clHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#10b981" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#082f49" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="clGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="flaskClip">
+      <path d="M 970 50 L 970 118 L 892 246 Q 878 270 906 270 L 1114 270 Q 1142 270 1128 246 L 1050 118 L 1050 50 Z"/>
+    </clipPath>
+    <pattern id="clGrid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#cffafe" stroke-width="0.6" stroke-opacity="0.10"/>
+      <circle cx="0" cy="0" r="1.2" fill="#a7f3d0" opacity="0.22"/>
+    </pattern>
+  </defs>
+
+  <!-- Ocean-Teal Glass Background (Faithful to Original Cover Identity) -->
+  <rect width="1280" height="340" rx="26" fill="url(#clBg)" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="1.5"/>
+  <rect width="1280" height="340" rx="26" fill="url(#clGrid)"/>
+
+  <!-- Ambient Caustic Halos -->
+  <circle cx="1010" cy="175" r="220" fill="url(#clHalo)"/>
+  <circle cx="1160" cy="70" r="140" fill="#fde68a" opacity="0.06"/>
+  <circle cx="150" cy="320" r="190" fill="#67e8f9" opacity="0.06"/>
+
+  <!-- Subtle Rotating Benzene Hexagon Orbits Around Flask -->
+  <g transform="translate(1010 172)" opacity="0.28" fill="none" stroke="#a7f3d0" stroke-width="1.4">
+    <g>
+      <polygon points="0,-138 120,-69 120,69 0,138 -120,69 -120,-69" stroke-dasharray="10 8"/>
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="60s" repeatCount="indefinite"/>
+    </g>
+    <g>
+      <circle cx="0" cy="0" r="158" stroke="#67e8f9" stroke-width="1" stroke-dasharray="4 10"/>
+      <circle cx="158" cy="0" r="4" fill="#fde68a" stroke="none"/>
+      <circle cx="-158" cy="0" r="3.5" fill="#67e8f9" stroke="none"/>
+      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="44s" repeatCount="indefinite"/>
+    </g>
+  </g>
+
+  <!-- Floating Mini Molecular Structure (Upper Center-Right) -->
+  <g stroke="#a7f3d0" stroke-opacity="0.32" stroke-width="1.6" fill="none">
+    <polygon points="790,62 818,46 846,62 846,94 818,110 790,94"/>
+    <line x1="846" y1="62" x2="872" y2="48"/>
+    <circle cx="872" cy="48" r="5" fill="#67e8f9" fill-opacity="0.6" stroke="none"/>
+    <circle cx="790" cy="62" r="3.2" fill="#a7f3d0" fill-opacity="0.65" stroke="none"/>
+    <circle cx="818" cy="110" r="3.2" fill="#fde68a" fill-opacity="0.7" stroke="none"/>
+    <animateTransform attributeName="transform" type="translate" values="0,0; 0,-7; 0,0" dur="5.4s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- ICONIC ERLENMEYER FLASK (Upgraded Glass + Animated Liquid + Bubbles) -->
+  <g>
+    <!-- Clipped Liquid Body & Animated Meniscus Wave -->
+    <g clip-path="url(#flaskClip)">
+      <path d="M 860 190 Q 935 178 1010 190 T 1160 190 L 1160 285 L 860 285 Z" fill="url(#clLiq)">
+        <animate attributeName="d"
+          values="M 860 190 Q 935 178 1010 190 T 1160 190 L 1160 285 L 860 285 Z;
+                  M 860 190 Q 935 202 1010 190 T 1160 190 L 1160 285 L 860 285 Z;
+                  M 860 190 Q 935 178 1010 190 T 1160 190 L 1160 285 L 860 285 Z"
+          dur="3.6s" repeatCount="indefinite"/>
+      </path>
+      <!-- Top Meniscus Glow Highlight -->
+      <ellipse cx="1010" cy="191" rx="96" ry="7" fill="#ecfeff" opacity="0.32"/>
+
+      <!-- Rising Effervescent Bubbles Inside Flask -->
+      <circle cx="965" cy="258" r="6" fill="#ecfeff" opacity="0.75">
+        <animate attributeName="cy" values="262;190;180" dur="2.9s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.2;0.85;0" dur="2.9s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1008" cy="260" r="8" fill="#a7f3d0" opacity="0.8">
+        <animate attributeName="cy" values="265;185;175" dur="3.5s" begin="0.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.2;0.9;0" dur="3.5s" begin="0.8s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1052" cy="258" r="5" fill="#fde68a" opacity="0.75">
+        <animate attributeName="cy" values="262;192;182" dur="2.6s" begin="1.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.25;0.85;0" dur="2.6s" begin="1.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="988" cy="252" r="4" fill="#cffafe" opacity="0.75">
+        <animate attributeName="cy" values="258;188;176" dur="2.4s" begin="0.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.15;0.8;0" dur="2.4s" begin="0.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="1034" cy="262" r="5.5" fill="#ecfeff" opacity="0.75">
+        <animate attributeName="cy" values="264;186;174" dur="3.1s" begin="1.9s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.2;0.85;0" dur="3.1s" begin="1.9s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Escaping Vapor Bubbles Above Neck -->
+    <circle cx="998" cy="40" r="4.5" fill="#a7f3d0" opacity="0.7">
+      <animate attributeName="cy" values="110;28" dur="3.4s" repeatCount="indefinite"/>
+      <animate attributeName="cx" values="998;986;1004" dur="3.4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.8;0" dur="3.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1024" cy="36" r="3.5" fill="#67e8f9" opacity="0.7">
+      <animate attributeName="cy" values="105;20" dur="2.9s" begin="1.2s" repeatCount="indefinite"/>
+      <animate attributeName="cx" values="1024;1036;1018" dur="2.9s" begin="1.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.85;0" dur="2.9s" begin="1.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1010" cy="45" r="2.8" fill="#fde68a" opacity="0.75">
+      <animate attributeName="cy" values="95;14" dur="3.8s" begin="0.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.9;0" dur="3.8s" begin="0.5s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Borosilicate Glass Outer Silhouette -->
+    <path d="M 956 48 H 1064" fill="none" stroke="#ecfeff" stroke-width="7" stroke-linecap="round" filter="url(#clGlow)"/>
+    <path d="M 970 50 L 970 118 L 892 246 Q 878 270 906 270 L 1114 270 Q 1142 270 1128 246 L 1050 118 L 1050 50"
+          fill="none" stroke="#ecfeff" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <!-- Specular Glass Highlight & Graduation Tick Marks -->
+    <path d="M 982 68 V 118 L 916 232" fill="none" stroke="#ecfeff" stroke-width="3" stroke-linecap="round" opacity="0.38"/>
+    <g stroke="#ecfeff" stroke-width="2" stroke-opacity="0.65" stroke-linecap="round">
+      <line x1="1062" y1="242" x2="1082" y2="242"/>
+      <line x1="1050" y1="220" x2="1066" y2="220"/>
+      <line x1="1038" y1="198" x2="1058" y2="198"/>
+      <line x1="1028" y1="176" x2="1044" y2="176"/>
+    </g>
+
+    <!-- Base Glass Reflection Ellipse -->
+    <ellipse cx="1010" cy="285" rx="112" ry="8" fill="#67e8f9" opacity="0.18">
+      <animate attributeName="opacity" values="0.12;0.24;0.12" dur="3.6s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+
+  <!-- Floating Status Pill Top-Left -->
+  <rect x="64" y="42" width="290" height="28" rx="14" fill="#042f2e" fill-opacity="0.72" stroke="#5eead4" stroke-opacity="0.55"/>
+  <circle cx="82" cy="56" r="4" fill="#5eead4">
+    <animate attributeName="opacity" values="0.35;1;0.35" dur="1.8s" repeatCount="indefinite"/>
+  </circle>
+  <text x="96" y="60" fill="#a7f3d0" font-family="Consolas, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="0.8">OFFLINE-FIRST PWA · SW chemlabx-v20</text>
+
+  <!-- Main Title & Subheadline -->
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif">
+    <text x="64" y="128" fill="#f0fdfa" font-size="56" font-weight="800" letter-spacing="-0.5">ChemLabX Lite</text>
+    <rect x="66" y="144" width="230" height="5" rx="2.5" fill="url(#clAccent)"/>
+    <text x="66" y="182" fill="#a7f3d0" font-size="20" font-weight="700" letter-spacing="1.8">VIRTUAL CHEMISTRY  ·  ARABIC &amp; ENGLISH  ·  SAFE</text>
+    <text x="66" y="216" fill="#cffafe" font-size="16.5">Explore safely. Mix, heat, filter &amp; observe — zero backend, zero runtime network.</text>
+  </g>
+
+  <!-- Telemetry Pills Row -->
+  <g font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="700">
+    <rect x="66" y="246" width="136" height="32" rx="8" fill="#082f49" fill-opacity="0.9" stroke="#67e8f9" stroke-opacity="0.5"/>
+    <text x="134" y="266" text-anchor="middle" fill="#e0f2fe">185 MATERIALS</text>
+
+    <rect x="214" y="246" width="126" height="32" rx="8" fill="#082f49" fill-opacity="0.9" stroke="#5eead4" stroke-opacity="0.5"/>
+    <text x="277" y="266" text-anchor="middle" fill="#ccfbf1">28 REACTIONS</text>
+
+    <rect x="352" y="246" width="144" height="32" rx="8" fill="#082f49" fill-opacity="0.9" stroke="#86efac" stroke-opacity="0.5"/>
+    <text x="424" y="266" text-anchor="middle" fill="#dcfce7">14 EXPERIMENTS</text>
+
+    <rect x="508" y="246" width="150" height="32" rx="8" fill="#082f49" fill-opacity="0.9" stroke="#fde68a" stroke-opacity="0.5"/>
+    <text x="583" y="266" text-anchor="middle" fill="#fef3c7">6 LESSONS · 20 Q</text>
+  </g>
+
+  <!-- Subtle Bottom Corner Signature -->
+  <text x="66" y="308" fill="#7dd3fc" font-family="Consolas, monospace" font-size="11.5" opacity="0.85">APP v4.0.0-foundation  ·  SCHEMA v2  ·  CONTENT content-v1  ·  MIT LICENSE</text>
+</svg>

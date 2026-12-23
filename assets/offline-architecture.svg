@@ -1,1 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" role="img" aria-labelledby="title"><title id="title">ChemLabX Lite offline architecture</title><rect width="1200" height="250" rx="22" fill="#082f49"/><text x="50" y="45" fill="#ecfeff" font-family="Arial" font-size="22" font-weight="700">Everything needed for the lesson stays on the learner's device</text><g font-family="Arial" text-anchor="middle"><rect x="65" y="92" width="205" height="92" rx="14" fill="#164e63" stroke="#67e8f9" stroke-width="2"/><text x="167" y="128" fill="#cffafe" font-size="16" font-weight="700">APP SHELL</text><text x="167" y="154" fill="#bae6fd" font-size="13">HTML · CSS · Vanilla JS</text><path d="M285 138h82" stroke="#5eead4" stroke-width="4"/><rect x="380" y="92" width="205" height="92" rx="14" fill="#115e59" stroke="#5eead4" stroke-width="2"/><text x="482" y="128" fill="#ccfbf1" font-size="16" font-weight="700">LOCAL DATA</text><text x="482" y="154" fill="#a7f3d0" font-size="13">IndexedDB · localStorage</text><path d="M600 138h82" stroke="#5eead4" stroke-width="4"/><rect x="695" y="92" width="205" height="92" rx="14" fill="#166534" stroke="#86efac" stroke-width="2"/><text x="797" y="128" fill="#dcfce7" font-size="16" font-weight="700">SERVICE WORKER</text><text x="797" y="154" fill="#bbf7d0" font-size="13">precache · offline shell</text><path d="M915 138h82" stroke="#5eead4" stroke-width="4"/><rect x="1010" y="92" width="135" height="92" rx="14" fill="#854d0e" stroke="#fcd34d" stroke-width="2"/><text x="1077" y="128" fill="#fef3c7" font-size="16" font-weight="700">NO API</text><text x="1077" y="154" fill="#fde68a" font-size="13">no runtime calls</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" width="100%" role="img" aria-labelledby="oa-title">
+  <title id="oa-title">ChemLabX Lite Offline-First PWA Architecture</title>
+  <defs>
+    <linearGradient id="oaBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#041826"/>
+      <stop offset="55%" stop-color="#082f49"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <filter id="oaGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="300" rx="22" fill="url(#oaBg)" stroke="#22d3ee" stroke-opacity="0.32" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="42" y="44" fill="#f0fdfa" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="800">AIR-GAPPED OFFLINE-FIRST ARCHITECTURE</text>
+  <text x="42" y="66" fill="#a7f3d0" font-family="Consolas, monospace" font-size="12.5">Everything stays on the learner's device — zero cloud, zero CDN, zero telemetry</text>
+
+  <rect x="1032" y="28" width="210" height="30" rx="15" fill="#064e3b" fill-opacity="0.85" stroke="#5eead4" stroke-opacity="0.7"/>
+  <circle cx="1052" cy="43" r="4.5" fill="#5eead4">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.5s" repeatCount="indefinite"/>
+  </circle>
+  <text x="1146" y="47" text-anchor="middle" fill="#ccfbf1" font-family="Consolas, monospace" font-size="11.5" font-weight="700">SW chemlabx-v20 READY</text>
+
+  <!-- Animated Connector Conduits -->
+  <line x1="296" y1="168" x2="348" y2="168" stroke="#67e8f9" stroke-width="3" stroke-dasharray="7 6">
+    <animate attributeName="stroke-dashoffset" values="26;0" dur="1.2s" repeatCount="indefinite"/>
+  </line>
+  <line x1="606" y1="168" x2="658" y2="168" stroke="#5eead4" stroke-width="3" stroke-dasharray="7 6">
+    <animate attributeName="stroke-dashoffset" values="26;0" dur="1.2s" repeatCount="indefinite"/>
+  </line>
+  <line x1="916" y1="168" x2="968" y2="168" stroke="#fde68a" stroke-width="3" stroke-dasharray="7 6">
+    <animate attributeName="stroke-dashoffset" values="26;0" dur="1.2s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Flowing Data Drops -->
+  <circle r="5" cy="168" fill="#67e8f9" filter="url(#oaGlow)">
+    <animate attributeName="cx" values="296;348" dur="1.3s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="5" cy="168" fill="#5eead4" filter="url(#oaGlow)">
+    <animate attributeName="cx" values="606;658" dur="1.3s" begin="0.4s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="5" cy="168" fill="#fde68a" filter="url(#oaGlow)">
+    <animate attributeName="cx" values="916;968" dur="1.3s" begin="0.8s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Chamber 01: APP SHELL -->
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="38" y="96" width="258" height="144" rx="16" fill="#06253a" stroke="#67e8f9" stroke-width="1.6"/>
+    <rect x="38" y="96" width="258" height="6" rx="3" fill="#67e8f9"/>
+    <text x="58" y="126" fill="#67e8f9" font-family="Consolas, monospace" font-size="11.5" font-weight="700">01  APP SHELL</text>
+    <text x="58" y="156" fill="#f0fdfa" font-size="18" font-weight="700">Self-Hosted Frontend</text>
+    <text x="58" y="182" fill="#bae6fd" font-size="13">10 HTML pages · Vanilla JS</text>
+    <text x="58" y="203" fill="#7dd3fc" font-family="Consolas, monospace" font-size="11.5">16 local woff2 fonts (OFL)</text>
+    <text x="58" y="223" fill="#a7f3d0" font-family="Consolas, monospace" font-size="11">Arabic RTL + English LTR</text>
+  </g>
+
+  <!-- Chamber 02: LOCAL DATA & RBAC -->
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="348" y="96" width="258" height="144" rx="16" fill="#06253a" stroke="#5eead4" stroke-width="1.6"/>
+    <rect x="348" y="96" width="258" height="6" rx="3" fill="#5eead4"/>
+    <text x="368" y="126" fill="#5eead4" font-family="Consolas, monospace" font-size="11.5" font-weight="700">02  LOCAL VAULT &amp; RBAC</text>
+    <text x="368" y="156" fill="#f0fdfa" font-size="18" font-weight="700">Browser Persistence</text>
+    <text x="368" y="182" fill="#a7f3d0" font-size="13">IndexedDB + localStorage</text>
+    <text x="368" y="203" fill="#99f6e4" font-family="Consolas, monospace" font-size="11.5">SCHEMA_VERSION = 2</text>
+    <text x="368" y="223" fill="#ccfbf1" font-family="Consolas, monospace" font-size="11">Fail-closed authorization.js</text>
+  </g>
+
+  <!-- Chamber 03: SERVICE WORKER -->
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="658" y="96" width="258" height="144" rx="16" fill="#06253a" stroke="#86efac" stroke-width="1.6"/>
+    <rect x="658" y="96" width="258" height="6" rx="3" fill="#86efac"/>
+    <text x="678" y="126" fill="#86efac" font-family="Consolas, monospace" font-size="11.5" font-weight="700">03  SERVICE WORKER</text>
+    <text x="678" y="156" fill="#f0fdfa" font-size="18" font-weight="700">Instant Offline Cache</text>
+    <text x="678" y="182" fill="#bbf7d0" font-size="13">Precaches full app shell</text>
+    <text x="678" y="203" fill="#86efac" font-family="Consolas, monospace" font-size="11.5">CACHE = 'chemlabx-v20'</text>
+    <text x="678" y="223" fill="#dcfce7" font-family="Consolas, monospace" font-size="11">Installable PWA (192 / 512)</text>
+  </g>
+
+  <!-- Chamber 04: ZERO RUNTIME NETWORK -->
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="968" y="96" width="274" height="144" rx="16" fill="#3b2606" stroke="#fde68a" stroke-width="1.8"/>
+    <rect x="968" y="96" width="274" height="6" rx="3" fill="#fde68a"/>
+    <text x="988" y="126" fill="#fde68a" font-family="Consolas, monospace" font-size="11.5" font-weight="700">04  PRIVACY BOUNDARY</text>
+    <text x="988" y="156" fill="#fffbeb" font-size="18" font-weight="700">Zero External API</text>
+    <text x="988" y="182" fill="#fef3c7" font-size="13">No backend · no cloud sync</text>
+    <text x="988" y="203" fill="#fde68a" font-family="Consolas, monospace" font-size="11.5">0 Google Fonts / CDN calls</text>
+    <text x="988" y="223" fill="#fef9c3" font-family="Consolas, monospace" font-size="11">Progress lives only in browser</text>
+  </g>
+
+  <!-- Bottom Integrity Bar -->
+  <text x="640" y="274" text-anchor="middle" fill="#bae6fd" font-family="Consolas, monospace" font-size="12">SHA-256 contentHash verified by test/validate_content.py  ·  dataset: validated-v1  ·  content-v1</text>
+</svg>

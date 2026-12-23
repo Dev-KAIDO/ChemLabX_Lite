@@ -1,1 +1,118 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 380" role="img" aria-labelledby="title desc"><title id="title">ChemLabX Lite experiment journey</title><desc id="desc">A premium laboratory journey from learning and safety to exploration, observation and mastery.</desc><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#082f49"/><stop offset=".5" stop-color="#115e59"/><stop offset="1" stop-color="#164e63"/></linearGradient><linearGradient id="route" x1="0" x2="1"><stop stop-color="#67e8f9"/><stop offset=".5" stop-color="#5eead4"/><stop offset="1" stop-color="#fde68a"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="1400" height="380" rx="28" fill="url(#bg)"/><g opacity=".1" stroke="#cffafe"><path d="M0 72h1400M0 144h1400M0 216h1400M0 288h1400M120 0v380M260 0v380M400 0v380M540 0v380M680 0v380M820 0v380M960 0v380M1100 0v380M1240 0v380"/></g><g fill="none" stroke="#a7f3d0" opacity=".22"><circle cx="110" cy="92" r="30"/><circle cx="110" cy="92" r="11"/><path d="M110 50v-25M110 134v25M68 92H43M152 92h25"/><circle cx="1290" cy="278" r="34"/><circle cx="1290" cy="278" r="12"/><path d="M1290 231v-22M1290 325v22M1243 278h-22M1337 278h22"/></g><g font-family="Arial,Helvetica,sans-serif"><text x="58" y="58" fill="#ecfeff" font-size="25" font-weight="700">The ChemLabX learning loop</text><text x="58" y="87" fill="#a7f3d0" font-size="15">A safe route from curiosity to confident understanding</text></g><path d="M120 240 C 270 110, 420 300, 570 190 S 865 100, 1000 220 S 1200 290, 1290 150" fill="none" stroke="#0f172a" opacity=".45" stroke-width="18"/><path d="M120 240 C 270 110, 420 300, 570 190 S 865 100, 1000 220 S 1200 290, 1290 150" fill="none" stroke="url(#route)" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/><g font-family="Arial,Helvetica,sans-serif" text-anchor="middle"><g><circle cx="120" cy="240" r="39" fill="#082f49" stroke="#67e8f9" stroke-width="5"/><text x="120" y="232" fill="#cffafe" font-size="21" font-weight="700">01</text><text x="120" y="257" fill="#a5f3fc" font-size="22">⌁</text><rect x="50" y="286" width="140" height="47" rx="12" fill="#164e63" stroke="#67e8f9"/><text x="120" y="307" fill="#ecfeff" font-size="15" font-weight="700">LEARN</text><text x="120" y="325" fill="#bae6fd" font-size="11">lesson · quiz</text></g><g><circle cx="390" cy="188" r="39" fill="#082f49" stroke="#5eead4" stroke-width="5"/><text x="390" y="180" fill="#ccfbf1" font-size="21" font-weight="700">02</text><text x="390" y="207" fill="#a7f3d0" font-size="22">◇</text><rect x="320" y="92" width="140" height="47" rx="12" fill="#115e59" stroke="#5eead4"/><text x="390" y="113" fill="#ecfdf5" font-size="15" font-weight="700">PREPARE</text><text x="390" y="131" fill="#a7f3d0" font-size="11">materials · safety</text></g><g><circle cx="640" cy="215" r="39" fill="#082f49" stroke="#86efac" stroke-width="5"/><text x="640" y="207" fill="#dcfce7" font-size="21" font-weight="700">03</text><text x="640" y="234" fill="#bbf7d0" font-size="22">✦</text><rect x="570" y="286" width="140" height="47" rx="12" fill="#166534" stroke="#86efac"/><text x="640" y="307" fill="#f0fdf4" font-size="15" font-weight="700">EXPLORE</text><text x="640" y="325" fill="#bbf7d0" font-size="11">mix · heat · measure</text></g><g><circle cx="920" cy="177" r="39" fill="#082f49" stroke="#fde68a" stroke-width="5"/><text x="920" y="169" fill="#fef3c7" font-size="21" font-weight="700">04</text><text x="920" y="196" fill="#fde68a" font-size="22">◌</text><rect x="850" y="82" width="140" height="47" rx="12" fill="#854d0e" stroke="#fde68a"/><text x="920" y="103" fill="#fffbeb" font-size="15" font-weight="700">OBSERVE</text><text x="920" y="121" fill="#fde68a" font-size="11">effects · results</text></g><g><circle cx="1290" cy="150" r="39" fill="#082f49" stroke="#f9a8d4" stroke-width="5"/><text x="1290" y="142" fill="#fce7f3" font-size="21" font-weight="700">05</text><text x="1290" y="169" fill="#f9a8d4" font-size="22">★</text><rect x="1220" y="192" width="140" height="47" rx="12" fill="#9d174d" stroke="#f9a8d4"/><text x="1290" y="213" fill="#fdf2f8" font-size="15" font-weight="700">GROW</text><text x="1290" y="231" fill="#fbcfe8" font-size="11">XP · mastery</text></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 390" width="100%" role="img" aria-labelledby="lj-title lj-desc">
+  <title id="lj-title">ChemLabX Lite Interactive Learning Loop</title>
+  <desc id="lj-desc">An animated 5-stage laboratory learning curve moving from Learn to Prepare, Explore, Observe, and Grow.</desc>
+  <defs>
+    <linearGradient id="ljBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#041d2e"/>
+      <stop offset="50%" stop-color="#082f49"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="ljRoute" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="25%" stop-color="#5eead4"/>
+      <stop offset="50%" stop-color="#86efac"/>
+      <stop offset="75%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f9a8d4"/>
+    </linearGradient>
+    <pattern id="ljGrid" width="70" height="70" patternUnits="userSpaceOnUse">
+      <path d="M 70 0 L 0 0 0 70" fill="none" stroke="#cffafe" stroke-width="0.6" stroke-opacity="0.09"/>
+    </pattern>
+    <filter id="ljGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <path id="ljCurve" d="M 130 232 C 260 112, 300 185, 415 185 S 565 235, 700 212 S 850 155, 985 174 S 1140 210, 1270 152"/>
+  </defs>
+
+  <rect width="1400" height="390" rx="26" fill="url(#ljBg)" stroke="#22d3ee" stroke-opacity="0.3" stroke-width="1.5"/>
+  <rect width="1400" height="390" rx="26" fill="url(#ljGrid)"/>
+
+  <!-- Decorative Subtle Benzene Rings -->
+  <g fill="none" stroke="#a7f3d0" stroke-opacity="0.18" stroke-width="1.4">
+    <polygon points="1310,48 1344,68 1344,108 1310,128 1276,108 1276,68"/>
+    <polygon points="62,310 92,327 92,361 62,378 32,361 32,327"/>
+  </g>
+
+  <!-- Title Header -->
+  <text x="58" y="54" fill="#f0fdfa" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="800">THE CHEMLABX LEARNING LOOP</text>
+  <text x="58" y="80" fill="#a7f3d0" font-family="Consolas, monospace" font-size="13.5">Five guided laboratory phases — turning curiosity into verified chemical intuition</text>
+
+  <!-- Reaction Curve Track (Shadow + Luminous Stroke + Animated Dashed Pulse) -->
+  <use href="#ljCurve" fill="none" stroke="#02111d" stroke-width="20" stroke-linecap="round" opacity="0.55"/>
+  <use href="#ljCurve" fill="none" stroke="url(#ljRoute)" stroke-width="7" stroke-linecap="round" filter="url(#ljGlow)"/>
+  <use href="#ljCurve" fill="none" stroke="#ecfeff" stroke-width="2" stroke-dasharray="10 14" opacity="0.7">
+    <animate attributeName="stroke-dashoffset" values="48;0" dur="1.8s" repeatCount="indefinite"/>
+  </use>
+
+  <!-- Traveling Luminous Photon Packets Along Reaction Curve -->
+  <circle r="7" fill="#ecfeff" filter="url(#ljGlow)">
+    <animateMotion dur="5.2s" repeatCount="indefinite"><mpath href="#ljCurve"/></animateMotion>
+  </circle>
+  <circle r="5" fill="#fde68a" filter="url(#ljGlow)">
+    <animateMotion dur="5.2s" begin="2.6s" repeatCount="indefinite"><mpath href="#ljCurve"/></animateMotion>
+  </circle>
+
+  <!-- STAGE 01: LEARN -->
+  <g text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">
+    <circle cx="130" cy="232" r="44" fill="none" stroke="#67e8f9" stroke-width="1.5" opacity="0.45">
+      <animate attributeName="r" values="40;50;40" dur="2.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0.1;0.6" dur="2.8s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="130" cy="232" r="37" fill="#041d2e" stroke="#67e8f9" stroke-width="4.5"/>
+    <text x="130" y="226" fill="#cffafe" font-size="19" font-weight="800">01</text>
+    <path d="M119 240 h22 M123 246 h14" stroke="#67e8f9" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="38" y="286" width="184" height="58" rx="12" fill="#0a334d" stroke="#67e8f9" stroke-width="1.4"/>
+    <text x="130" y="311" fill="#ecfeff" font-size="15" font-weight="800">LEARN</text>
+    <text x="130" y="331" fill="#bae6fd" font-family="Consolas, monospace" font-size="11.5">6 lessons · 20 Q</text>
+  </g>
+
+  <!-- STAGE 02: PREPARE -->
+  <g text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">
+    <circle cx="415" cy="185" r="37" fill="#041d2e" stroke="#5eead4" stroke-width="4.5"/>
+    <text x="415" y="179" fill="#ccfbf1" font-size="19" font-weight="800">02</text>
+    <!-- Shield mini icon -->
+    <path d="M415 188 l9 3 v6 c0 5-9 9-9 9 s-9-4-9-9 v-6 z" fill="none" stroke="#5eead4" stroke-width="2"/>
+    <rect x="323" y="84" width="184" height="58" rx="12" fill="#0f4c49" stroke="#5eead4" stroke-width="1.4"/>
+    <text x="415" y="109" fill="#ecfdf5" font-size="15" font-weight="800">PREPARE</text>
+    <text x="415" y="129" fill="#a7f3d0" font-family="Consolas, monospace" font-size="11.5">185 materials · safety</text>
+  </g>
+
+  <!-- STAGE 03: EXPLORE -->
+  <g text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">
+    <circle cx="700" cy="212" r="37" fill="#041d2e" stroke="#86efac" stroke-width="4.5"/>
+    <text x="700" y="206" fill="#dcfce7" font-size="19" font-weight="800">03</text>
+    <!-- Beaker mini icon -->
+    <path d="M694 215 h12 M697 215 v6 l-5 8 h16 l-5-8 v-6" fill="none" stroke="#86efac" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="608" y="266" width="184" height="58" rx="12" fill="#134e32" stroke="#86efac" stroke-width="1.4"/>
+    <text x="700" y="291" fill="#f0fdf4" font-size="15" font-weight="800">EXPLORE</text>
+    <text x="700" y="311" fill="#bbf7d0" font-family="Consolas, monospace" font-size="11.5">mix · heat · filter</text>
+  </g>
+
+  <!-- STAGE 04: OBSERVE -->
+  <g text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">
+    <circle cx="985" cy="174" r="37" fill="#041d2e" stroke="#fde68a" stroke-width="4.5"/>
+    <text x="985" y="168" fill="#fef3c7" font-size="19" font-weight="800">04</text>
+    <!-- Pulse mini icon -->
+    <path d="M972 187 h6 l3-6 l4 12 l3-6 h6" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="893" y="74" width="184" height="58" rx="12" fill="#5c3a0a" stroke="#fde68a" stroke-width="1.4"/>
+    <text x="985" y="99" fill="#fffbeb" font-size="15" font-weight="800">OBSERVE</text>
+    <text x="985" y="119" fill="#fde68a" font-family="Consolas, monospace" font-size="11.5">pH · temp · gas · color</text>
+  </g>
+
+  <!-- STAGE 05: GROW -->
+  <g text-anchor="middle" font-family="Segoe UI, Arial, sans-serif">
+    <circle cx="1270" cy="152" r="44" fill="none" stroke="#f9a8d4" stroke-width="1.5" opacity="0.45">
+      <animate attributeName="r" values="40;50;40" dur="3.1s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0.1;0.6" dur="3.1s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="1270" cy="152" r="37" fill="#041d2e" stroke="#f9a8d4" stroke-width="4.5"/>
+    <text x="1270" y="146" fill="#fce7f3" font-size="19" font-weight="800">05</text>
+    <!-- Award star icon -->
+    <polygon points="1270,156 1273,163 1280,163 1274,168 1276,175 1270,171 1264,175 1266,168 1260,163 1267,163" fill="#f9a8d4"/>
+    <rect x="1178" y="206" width="184" height="58" rx="12" fill="#701a42" stroke="#f9a8d4" stroke-width="1.4"/>
+    <text x="1270" y="231" fill="#fdf2f8" font-size="15" font-weight="800">GROW</text>
+    <text x="1270" y="251" fill="#fbcfe8" font-family="Consolas, monospace" font-size="11.5">XP · 15 achievements</text>
+  </g>
+
+  <text x="700" y="366" text-anchor="middle" fill="#a7f3d0" font-family="Consolas, monospace" font-size="12" opacity="0.88">SAFETY-FIRST DESIGN: RiskVerdict runs BEFORE visual simulation — mistakes teach safely with zero real-world hazard.</text>
+</svg>
